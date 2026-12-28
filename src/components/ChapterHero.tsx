@@ -74,7 +74,7 @@ export const ChapterHero: React.FC = () => {
         className="absolute inset-0 pointer-events-none z-[6]"
         style={{
           background:
-            'linear-gradient(180deg, rgba(18,3,3,0.42) 0%, rgba(18,3,3,0) 26%, rgba(10,3,3,0.12) 50%, rgba(10,3,3,0.88) 76%, rgba(10,3,3,0.96) 100%)',
+            'linear-gradient(180deg, rgba(18,3,3,0.34) 0%, rgba(18,3,3,0) 24%, rgba(10,3,3,0.06) 56%, rgba(10,3,3,0.72) 82%, rgba(10,3,3,0.92) 100%)',
         }}
       />
 

@@ -6,6 +6,7 @@ import { StudioRig } from './StudioRig';
 import {
   ChromeToggleSwitch,
   DotMatrixWindow,
+  GlassScreenOverlay,
   HexScrew,
   RedstoneJewel,
   TactileKeycap,
@@ -28,11 +29,11 @@ const ExplodedNativeModel: React.FC<ExplodedNative3DProps> = ({
   onSelectStep,
 }) => {
   const rootRef = useRef<THREE.Group>(null);
-  const layer1Ref = useRef<THREE.Group>(null); // Front Armor Shell
-  const layer2Ref = useRef<THREE.Group>(null); // Redstone Telemetry Backplane
-  const layer3Ref = useRef<THREE.Group>(null); // Main Dark-Blue PCB + Rust die
-  const layer4Ref = useRef<THREE.Group>(null); // Copper Heatsink + Turbine Fan
-  const layer5Ref = useRef<THREE.Group>(null); // Rear Metal Chassis
+  const layer1Ref = useRef<THREE.Group>(null);
+  const layer2Ref = useRef<THREE.Group>(null);
+  const layer3Ref = useRef<THREE.Group>(null);
+  const layer4Ref = useRef<THREE.Group>(null);
+  const layer5Ref = useRef<THREE.Group>(null);
   const fanRef = useRef<THREE.Group>(null);
   const faderHandleRef = useRef<THREE.Group>(null);
   const explodeRef = useRef(1);
@@ -63,67 +64,67 @@ const ExplodedNativeModel: React.FC<ExplodedNative3DProps> = ({
     []
   );
 
-  const shellLabelTex = useMemo(
+  // Laser-etched transparent overlay over the Chiseled Obsidian Layer 1 shell
+  const shellDecalTex = useMemo(
     () =>
-      createFaceplateLabelTexture(1024, 640, '#0D1526', (ctx, w, h) => {
-        ctx.strokeStyle = 'rgba(147,197,253,0.18)';
+      createFaceplateLabelTexture(1024, 640, (ctx, w, h) => {
+        ctx.strokeStyle = 'rgba(147,197,253,0.3)';
         ctx.lineWidth = 3;
         ctx.strokeRect(20, 20, w - 40, h - 40);
 
         ctx.fillStyle = '#F5F0E6';
         ctx.font = 'bold 22px "JetBrains Mono", monospace';
         ctx.textAlign = 'left';
-        ctx.fillText('VNIAC // NATIVE CORE UNIT', 46, 56);
-        ctx.fillStyle = '#60A5FA';
+        ctx.fillText('VNIAC // NATIVE CORE UNIT', 46, 54);
+        ctx.fillStyle = '#93C5FD';
         ctx.textAlign = 'right';
-        ctx.fillText('L7 OBF • 3-OS', w - 46, 56);
+        ctx.fillText('L7 OBF • 3-OS', w - 108, 54);
 
-        // Horizontal SPRT Fader scale markings (1X -> 4X)
+        // Redstone Comparator horizontal SPRT fader scale (1X - 2X - 3X - 4X)
         ctx.fillStyle = '#F5F0E6';
-        ctx.font = 'bold 17px "JetBrains Mono", monospace';
+        ctx.font = 'bold 18px "JetBrains Mono", monospace';
         ctx.textAlign = 'left';
-        ctx.fillText('SPRT FADER', 62, 412);
-        const marks = ['1X', '2X', '3X', '4X'];
-        marks.forEach((m, i) => {
+        ctx.fillText('SPRT COMPARATOR', 58, 412);
+        ['1X', '2X', '3X', '4X'].forEach((m, i) => {
           const x = 68 + i * 165;
-          ctx.fillStyle = i === 3 ? '#DC2626' : 'rgba(245,240,230,0.75)';
+          ctx.fillStyle = i === 3 ? '#EF4444' : '#F5F0E6';
           ctx.textAlign = 'center';
-          ctx.fillText(m, x, 488);
-          ctx.fillStyle = 'rgba(245,240,230,0.35)';
-          ctx.fillRect(x - 1, 426, 2, 16);
+          ctx.fillText(m, x, 492);
+          ctx.fillStyle = 'rgba(245,240,230,0.52)';
+          ctx.fillRect(x - 1, 424, 3, 18);
         });
 
-        // Bottom strip
-        ctx.fillStyle = '#DC2626';
-        ctx.font = 'bold 15px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#EF4444';
+        ctx.font = 'bold 16px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('/DOCTOR', 838, 578);
+        ctx.fillText('/DOCTOR', 838, 576);
 
-        ctx.fillStyle = 'rgba(245,240,230,0.45)';
-        ctx.font = '13px "JetBrains Mono", monospace';
+        ctx.fillStyle = 'rgba(245,240,230,0.68)';
+        ctx.font = 'bold 13px "JetBrains Mono", monospace';
         ctx.textAlign = 'left';
-        ctx.fillText('LINUX x64 / ARM64 • WINDOWS x64', 46, h - 42);
+        ctx.fillText('LINUX x64 / ARM64 • WINDOWS x64', 46, h - 38);
       }),
     []
   );
 
   useEffect(() => {
+    drawNativeScreen(oled.ctx, performance.now() / 1000, activeStep, faderValRef.current);
+    oled.tex.needsUpdate = true;
+  }, [activeStep, oled]);
+
+  useEffect(() => {
     return () => {
       oled.tex.dispose();
       chipTex.dispose();
-      shellLabelTex.dispose();
+      shellDecalTex.dispose();
     };
-  }, [oled, chipTex, shellLabelTex]);
+  }, [oled, chipTex, shellDecalTex]);
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
 
-    // Spin turbine cooling fan continuously inside copper heatsink layer
-    if (fanRef.current) {
-      fanRef.current.rotation.z -= delta * 7.8;
-    }
+    if (fanRef.current) fanRef.current.rotation.z -= delta * 8.4;
 
-    // Damp Z-axis explosion factor
     explodeRef.current = THREE.MathUtils.damp(
       explodeRef.current,
       step.explodeAmount,
@@ -132,17 +133,14 @@ const ExplodedNativeModel: React.FC<ExplodedNative3DProps> = ({
     );
     const e = explodeRef.current;
 
-    if (layer1Ref.current) layer1Ref.current.position.z = 0.24 + e * 1.48;
-    if (layer2Ref.current) layer2Ref.current.position.z = 0.1 + e * 0.72;
+    if (layer1Ref.current) layer1Ref.current.position.z = 0.28 + e * 1.54;
+    if (layer2Ref.current) layer2Ref.current.position.z = 0.12 + e * 0.78;
     if (layer3Ref.current) layer3Ref.current.position.z = 0.0;
-    if (layer4Ref.current) layer4Ref.current.position.z = -0.12 - e * 0.78;
-    if (layer5Ref.current) layer5Ref.current.position.z = -0.26 - e * 1.5;
+    if (layer4Ref.current) layer4Ref.current.position.z = -0.14 - e * 0.98;
+    if (layer5Ref.current) layer5Ref.current.position.z = -0.32 - e * 1.78;
 
-    // Animate horizontal SPRT fader (oscillates cleanly when on step 1!)
     const faderGoal =
-      activeStep === 1
-        ? 0.5 + Math.sin(t * 1.3) * 0.48
-        : step.faderValue;
+      activeStep === 1 ? 0.5 + Math.sin(t * 1.3) * 0.48 : step.faderValue;
     faderValRef.current = THREE.MathUtils.damp(
       faderValRef.current,
       faderGoal,
@@ -153,7 +151,6 @@ const ExplodedNativeModel: React.FC<ExplodedNative3DProps> = ({
       faderHandleRef.current.position.x = -1.48 + faderValRef.current * 1.92;
     }
 
-    // Update OLED pixel display
     if (t - lastDrawRef.current > 0.036) {
       lastDrawRef.current = t;
       drawNativeScreen(oled.ctx, t, activeStep, faderValRef.current);
@@ -177,13 +174,13 @@ const ExplodedNativeModel: React.FC<ExplodedNative3DProps> = ({
     );
     camera.position.z = THREE.MathUtils.damp(
       camera.position.z,
-      step.cameraPos[2] * (isNarrow ? 1.15 : 1),
+      step.cameraPos[2] * (isNarrow ? (activeStep === 4 ? 1.48 : 1.18) : 1),
       3.4,
       delta
     );
     const lookGoal = new THREE.Vector3(
-      step.cameraTarget[0] * (isNarrow ? 0.18 : 1),
-      step.cameraTarget[1] + (isNarrow ? -0.58 : 0),
+      step.cameraTarget[0] * (isNarrow ? 0.16 : 1),
+      step.cameraTarget[1] + (isNarrow ? -0.32 : 0),
       step.cameraTarget[2]
     );
     lookVec.lerp(lookGoal, Math.min(1, delta * 4.5));
@@ -191,13 +188,17 @@ const ExplodedNativeModel: React.FC<ExplodedNative3DProps> = ({
 
     if (rootRef.current) {
       const dist = camera.position.distanceTo(lookGoal);
-      const visibleW = 2 * dist * Math.tan(fovRad / 2) * (size.width / Math.max(1, size.height));
-      const baseSpan = activeStep === 0 ? 5.25 : 4.2;
+      const visibleW =
+        2 * dist * Math.tan(fovRad / 2) * (size.width / Math.max(1, size.height));
+      const baseSpan = activeStep === 0 ? 5.35 : 4.25;
       const fitScale = isNarrow ? Math.min(1.0, (visibleW * 0.88) / baseSpan) : 1.0;
       rootRef.current.scale.setScalar(
-        THREE.MathUtils.damp(rootRef.current.scale.x, fitScale, 6, delta)
+        isNarrow
+          ? fitScale
+          : THREE.MathUtils.damp(rootRef.current.scale.x, fitScale, 8, delta)
       );
-      const targetRotY = activeStep === 0 ? -0.32 + state.pointer.x * 0.12 : state.pointer.x * 0.06;
+      const targetRotY =
+        activeStep === 0 ? -0.44 + state.pointer.x * 0.12 : state.pointer.x * 0.06;
       rootRef.current.rotation.y = THREE.MathUtils.damp(
         rootRef.current.rotation.y,
         targetRotY,
@@ -206,7 +207,7 @@ const ExplodedNativeModel: React.FC<ExplodedNative3DProps> = ({
       );
       rootRef.current.position.y = THREE.MathUtils.damp(
         rootRef.current.position.y,
-        (isNarrow ? 0.36 : 0.08) + Math.sin(t * 0.9) * 0.03,
+        (isNarrow ? 0.18 : 0.34) + Math.sin(t * 0.9) * 0.028,
         4,
         delta
       );
@@ -215,86 +216,80 @@ const ExplodedNativeModel: React.FC<ExplodedNative3DProps> = ({
 
   return (
     <group ref={rootRef}>
-      {/* Hairline telescoping corner guide rails aligning all 5 layers */}
+      {/* Brass corner standoff alignment rods linking the 5 exploded layers */}
       {[
-        [-1.62, 0.92],
-        [1.62, 0.92],
-        [-1.62, -0.92],
-        [1.62, -0.92],
+        [-1.66, 0.96],
+        [1.66, 0.96],
+        [-1.66, -0.96],
+        [1.66, -0.96],
       ].map(([rx, ry], idx) => (
         <mesh key={idx} position={[rx, ry, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.011, 0.011, 3.45, 8]} />
+          <cylinderGeometry args={[0.022, 0.022, 3.65, 10]} />
           <meshStandardMaterial
-            color="#60A5FA"
+            color="#D4A853"
             metalness={0.9}
-            roughness={0.2}
+            roughness={0.22}
             transparent
-            opacity={activeStep === 0 || activeStep === 2 ? 0.55 : 0.08}
+            opacity={activeStep === 0 || activeStep === 2 ? 0.85 : 0.12}
           />
         </mesh>
       ))}
 
-      {/* ================= LAYER 1: FRONT ARMOR SHELL ================= */}
+      {/* ================= LAYER 1: FRONT OBSIDIAN/COBALT ARMOR SHELL ================= */}
       <group ref={layer1Ref}>
-        <RoundedBox args={[3.78, 2.34, 0.16]} radius={0.07} smoothness={3} castShadow>
+        <RoundedBox args={[3.82, 2.38, 0.18]} radius={0.07} smoothness={3} castShadow receiveShadow>
           <meshStandardMaterial
-            color="#0D1526"
-            metalness={0.56}
-            roughness={0.48}
-            bumpMap={textures.grainBump}
-            bumpScale={0.01}
-            roughnessMap={textures.grainRoughness}
+            map={textures.obsidian.map}
+            bumpMap={textures.obsidian.bumpMap}
+            bumpScale={0.028}
+            roughnessMap={textures.obsidian.roughnessMap}
+            color="#9DB2E6"
+            metalness={0.52}
+            roughness={0.44}
           />
         </RoundedBox>
-        <mesh position={[0, 0, 0.082]}>
-          <planeGeometry args={[3.56, 2.14]} />
-          <meshStandardMaterial
-            map={shellLabelTex}
-            metalness={0.44}
-            roughness={0.5}
-          />
+        <mesh position={[0, 0, 0.094]}>
+          <planeGeometry args={[3.6, 2.18]} />
+          <meshStandardMaterial map={shellDecalTex} transparent roughness={0.4} metalness={0.12} />
         </mesh>
-        <HexScrew position={[-1.64, 0.94, 0.085]} scale={0.85} />
-        <HexScrew position={[1.64, 0.94, 0.085]} scale={0.85} />
-        <HexScrew position={[-1.64, -0.94, 0.085]} scale={0.85} />
-        <HexScrew position={[1.64, -0.94, 0.085]} scale={0.85} />
+        <HexScrew position={[-1.66, 0.96, 0.096]} scale={0.88} />
+        <HexScrew position={[1.66, 0.96, 0.096]} scale={0.88} />
+        <HexScrew position={[-1.66, -0.96, 0.096]} scale={0.88} />
+        <HexScrew position={[1.66, -0.96, 0.096]} scale={0.88} />
 
-        {/* Recessed OLED Screen */}
-        <group position={[-0.64, 0.34, 0.086]}>
-          <RoundedBox args={[2.08, 1.18, 0.05]} radius={0.03} smoothness={2}>
-            <meshStandardMaterial color="#060A14" metalness={0.85} roughness={0.26} />
+        {/* Deep beveled Netherite frame + Glass OLED */}
+        <group position={[-0.64, 0.34, 0.098]}>
+          <RoundedBox args={[2.14, 1.24, 0.075]} radius={0.036} smoothness={2} castShadow>
+            <meshStandardMaterial
+              map={textures.netherite.map}
+              bumpMap={textures.netherite.bumpMap}
+              bumpScale={0.015}
+              metalness={0.88}
+              roughness={0.26}
+            />
           </RoundedBox>
-          <mesh position={[0, 0, 0.028]}>
+          <mesh position={[0, 0, 0.04]}>
             <planeGeometry args={[1.96, 1.102]} />
             <meshBasicMaterial map={oled.tex} toneMapped={false} />
           </mesh>
-          <mesh position={[0, 0, 0.033]}>
-            <planeGeometry args={[1.96, 1.102]} />
-            <meshPhysicalMaterial
-              color="#FFFFFF"
-              transparent
-              opacity={0.08}
-              roughness={0.04}
-              clearcoat={1}
-            />
-          </mesh>
+          <GlassScreenOverlay width={1.96} height={1.102} position={[0, 0, 0.048]} />
         </group>
 
         {/* `80KB` Dot-Matrix Window */}
         <DotMatrixWindow
-          position={[1.08, 0.62, 0.09]}
-          width={0.96}
+          position={[1.08, 0.62, 0.105]}
+          width={0.98}
           height={0.34}
           text="80KB"
-          color="#60A5FA"
+          color="#93C5FD"
           accentBar
         />
 
-        {/* 5 micro toggle switches on right panel */}
+        {/* 5 micro industrial levers */}
         {[0, 1, 2, 3, 4].map((i) => (
           <ChromeToggleSwitch
             key={i}
-            position={[0.62 + i * 0.23, 0.08, 0.085]}
+            position={[0.62 + i * 0.23, 0.08, 0.096]}
             active={activeStep === i}
             onToggle={() => onSelectStep(i)}
             scale={0.48}
@@ -302,30 +297,35 @@ const ExplodedNativeModel: React.FC<ExplodedNative3DProps> = ({
           />
         ))}
 
-        {/* Horizontal stepped metal SPRT slider fader (`1X -> 4X`) */}
-        <group position={[0, -0.5, 0.086]}>
-          {/* Recessed dark track slot */}
+        {/* Redstone Comparator-style horizontal SPRT slider fader (`1X -> 4X`) */}
+        <group position={[0, -0.5, 0.098]}>
           <mesh position={[-0.52, 0, 0.008]}>
-            <boxGeometry args={[2.06, 0.075, 0.02]} />
-            <meshStandardMaterial color="#030509" roughness={0.85} />
+            <boxGeometry args={[2.1, 0.09, 0.024]} />
+            <meshStandardMaterial color="#090C14" roughness={0.85} />
           </mesh>
-          {/* Steel center rail */}
-          <mesh position={[-0.52, 0, 0.015]}>
-            <boxGeometry args={[1.96, 0.018, 0.014]} />
-            <meshStandardMaterial color="#94A3B8" metalness={0.9} roughness={0.25} />
+          <mesh position={[-0.52, 0, 0.018]}>
+            <boxGeometry args={[1.98, 0.022, 0.018]} />
+            <meshStandardMaterial color="#CBD5E1" metalness={0.92} roughness={0.2} />
           </mesh>
-          {/* Animated stepped metal fader cap */}
-          <group ref={faderHandleRef} position={[-0.52, 0, 0.04]}>
-            <RoundedBox args={[0.24, 0.28, 0.09]} radius={0.018} smoothness={2} castShadow>
-              <meshStandardMaterial color="#CBD5E1" metalness={0.92} roughness={0.2} />
+          {/* Twin Comparator redstone pips at ends */}
+          <mesh position={[-1.56, 0, 0.026]}>
+            <boxGeometry args={[0.045, 0.12, 0.024]} />
+            <meshStandardMaterial color="#DC2626" emissive="#DC2626" emissiveIntensity={1.8} />
+          </mesh>
+          <mesh position={[0.52, 0, 0.026]}>
+            <boxGeometry args={[0.045, 0.12, 0.024]} />
+            <meshStandardMaterial color="#DC2626" emissive="#DC2626" emissiveIntensity={1.8} />
+          </mesh>
+          <group ref={faderHandleRef} position={[-0.52, 0, 0.05]}>
+            <RoundedBox args={[0.26, 0.3, 0.11]} radius={0.02} smoothness={2} castShadow>
+              <meshStandardMaterial color="#CBD5E1" metalness={0.94} roughness={0.18} />
             </RoundedBox>
-            {/* Crimson center groove */}
-            <mesh position={[0, 0, 0.048]}>
-              <boxGeometry args={[0.036, 0.24, 0.014]} />
+            <mesh position={[0, 0, 0.058]}>
+              <boxGeometry args={[0.044, 0.26, 0.016]} />
               <meshStandardMaterial
                 color="#DC2626"
                 emissive="#DC2626"
-                emissiveIntensity={0.8}
+                emissiveIntensity={1.9}
               />
             </mesh>
           </group>
@@ -333,134 +333,163 @@ const ExplodedNativeModel: React.FC<ExplodedNative3DProps> = ({
 
         {/* Crimson `/DOCTOR` keycap + Redstone jewel */}
         <TactileKeycap
-          position={[1.18, -0.54, 0.088]}
+          position={[1.18, -0.54, 0.104]}
           width={0.56}
           height={0.38}
-          depth={0.11}
+          depth={0.12}
           color="#DC2626"
           glowColor="#22C55E"
+          legend="DOCTOR"
           onPress={() => onSelectStep(4)}
         />
-        <RedstoneJewel position={[1.58, -0.54, 0.09]} color="#3B82F6" scale={0.78} />
+        <RedstoneJewel position={[1.58, -0.54, 0.104]} color="#60A5FA" scale={0.82} />
       </group>
 
-      {/* ================= LAYER 2: ILLUMINATED REDSTONE BACKPLANE ================= */}
+      {/* ================= LAYER 2: SMOKED-GLASS REDSTONE TELEMETRY BACKPLANE ================= */}
       <group ref={layer2Ref}>
-        <RoundedBox args={[3.52, 2.08, 0.05]} radius={0.04} smoothness={2}>
-          <meshStandardMaterial
+        <RoundedBox args={[3.56, 2.1, 0.055]} radius={0.04} smoothness={2}>
+          <meshPhysicalMaterial
             map={textures.backplaneMap}
-            emissive="#7F1212"
-            emissiveIntensity={0.48}
+            emissive="#DC2626"
+            emissiveMap={textures.backplaneEmissive}
+            emissiveIntensity={1.8}
             transparent
-            opacity={0.88}
-            roughness={0.3}
-            metalness={0.35}
+            opacity={0.78}
+            roughness={0.14}
+            metalness={0.22}
+            clearcoat={1.0}
           />
         </RoundedBox>
-        {/* Zero-GC Ring Buffer LED strips */}
-        {Array.from({ length: 8 }).map((_, i) => (
-          <mesh key={i} position={[-1.15 + i * 0.33, 0, 0.032]}>
-            <boxGeometry args={[0.14, 0.08, 0.016]} />
-            <meshStandardMaterial
-              color="#EF4444"
-              emissive="#EF4444"
-              emissiveIntensity={1.65}
-            />
+        {/* Brass standoff collars */}
+        {[
+          [-1.66, 0.96],
+          [1.66, 0.96],
+          [-1.66, -0.96],
+          [1.66, -0.96],
+        ].map(([bx, by], i) => (
+          <mesh key={i} position={[bx, by, 0]} rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[0.075, 0.075, 0.09, 6]} />
+            <meshStandardMaterial color="#D4A853" metalness={0.9} roughness={0.24} />
           </mesh>
         ))}
       </group>
 
-      {/* ================= LAYER 3: MAIN DARK-BLUE PCB + RUST DIE ================= */}
+      {/* ================= LAYER 3: DARK-BLUE/NETHERITE PCB + `RUST #![no_std]` DIE ================= */}
       <group ref={layer3Ref}>
-        <RoundedBox args={[3.56, 2.12, 0.07]} radius={0.04} smoothness={2} castShadow>
+        <RoundedBox args={[3.58, 2.14, 0.075]} radius={0.04} smoothness={2} castShadow receiveShadow>
           <meshStandardMaterial
             map={textures.pcbMap}
-            metalness={0.38}
-            roughness={0.42}
+            bumpMap={textures.pcbBump}
+            bumpScale={0.022}
+            metalness={0.42}
+            roughness={0.38}
           />
         </RoundedBox>
 
-        {/* Raised silicon die silk-screened `RUST #![no_std]` / `JNI • 80KB` */}
-        <group position={[0, 0, 0.068]}>
-          {/* Substrate */}
-          <mesh>
-            <boxGeometry args={[0.92, 0.92, 0.05]} />
-            <meshStandardMaterial color="#10294F" metalness={0.6} roughness={0.3} />
+        {/* Raised brushed-steel silicon die package silk-screened `RUST #![no_std]` */}
+        <group position={[0, 0, 0.075]}>
+          <mesh castShadow>
+            <boxGeometry args={[0.98, 0.98, 0.056]} />
+            <meshStandardMaterial color="#1E3A8A" metalness={0.62} roughness={0.32} />
           </mesh>
-          {/* Heat spreader die cap */}
-          <mesh position={[0, 0, 0.038]}>
-            <boxGeometry args={[0.76, 0.76, 0.034]} />
-            <meshStandardMaterial map={chipTex} metalness={0.78} roughness={0.28} />
+          {/* Glowing Redstone contact pin border */}
+          <mesh position={[0, 0, -0.02]}>
+            <boxGeometry args={[1.06, 1.06, 0.018]} />
+            <meshStandardMaterial
+              color="#DC2626"
+              emissive="#DC2626"
+              emissiveIntensity={1.6}
+            />
+          </mesh>
+          <mesh position={[0, 0, 0.044]} castShadow>
+            <boxGeometry args={[0.8, 0.8, 0.036]} />
+            <meshStandardMaterial map={chipTex} metalness={0.86} roughness={0.24} />
           </mesh>
         </group>
 
-        {/* SMD Capacitors around processor */}
-        {[-0.95, -0.78, 0.78, 0.95].map((cx, i) => (
+        {/* 3D SMD capacitors & gold resistors */}
+        {[-1.08, -0.84, 0.84, 1.08].map((cx, i) => (
           <group key={i}>
-            <mesh position={[cx, 0.56, 0.052]}>
-              <cylinderGeometry args={[0.065, 0.065, 0.11, 14]} />
-              <meshStandardMaterial color="#9CA3AF" metalness={0.9} roughness={0.22} />
+            <mesh position={[cx, 0.56, 0.062]} rotation={[Math.PI / 2, 0, 0]} castShadow>
+              <cylinderGeometry args={[0.072, 0.072, 0.12, 16]} />
+              <meshStandardMaterial color="#CBD5E1" metalness={0.92} roughness={0.2} />
             </mesh>
-            <mesh position={[cx, -0.56, 0.052]}>
-              <boxGeometry args={[0.1, 0.14, 0.07]} />
-              <meshStandardMaterial color="#D4A853" metalness={0.85} roughness={0.32} />
+            <mesh position={[cx, -0.56, 0.054]} castShadow>
+              <boxGeometry args={[0.12, 0.16, 0.08]} />
+              <meshStandardMaterial color="#E0B45A" metalness={0.88} roughness={0.28} />
             </mesh>
           </group>
         ))}
       </group>
 
-      {/* ================= LAYER 4: COPPER HEATSINK + SPINNING FAN ================= */}
+      {/* ================= LAYER 4: MINECRAFT CUT-COPPER HEATSINK + SPINNING TURBINE ================= */}
       <group ref={layer4Ref}>
-        {/* Copper-orange (#C86D2D) machined base plate */}
-        <RoundedBox args={[3.56, 2.12, 0.12]} radius={0.05} smoothness={2} castShadow>
+        <RoundedBox args={[3.58, 2.14, 0.14]} radius={0.05} smoothness={2} castShadow receiveShadow>
           <meshStandardMaterial
-            color="#C86D2D"
-            metalness={0.86}
+            map={textures.copper.map}
+            bumpMap={textures.copper.bumpMap}
+            bumpScale={0.032}
+            roughnessMap={textures.copper.roughnessMap}
+            metalness={0.84}
             roughness={0.28}
-            bumpMap={textures.copperBrushBump}
-            bumpScale={0.014}
           />
         </RoundedBox>
-        {/* Horizontal heatsink cooling fins (left & right) */}
+        {/* Extruded 3D Cut-Copper cooling fins */}
         {Array.from({ length: 11 }).map((_, i) => {
-          const fy = -0.82 + i * 0.164;
+          const fy = -0.84 + i * 0.168;
           return (
             <group key={i}>
-              <mesh position={[-1.08, fy, 0.095]}>
-                <boxGeometry args={[1.1, 0.045, 0.09]} />
-                <meshStandardMaterial color="#D97E3C" metalness={0.88} roughness={0.26} />
+              <mesh position={[-1.08, fy, 0.115]} castShadow>
+                <boxGeometry args={[1.14, 0.055, 0.11]} />
+                <meshStandardMaterial
+                  map={textures.copper.map}
+                  metalness={0.86}
+                  roughness={0.26}
+                />
               </mesh>
-              <mesh position={[1.08, fy, 0.095]}>
-                <boxGeometry args={[1.1, 0.045, 0.09]} />
-                <meshStandardMaterial color="#D97E3C" metalness={0.88} roughness={0.26} />
+              <mesh position={[1.08, fy, 0.115]} castShadow>
+                <boxGeometry args={[1.14, 0.055, 0.11]} />
+                <meshStandardMaterial
+                  map={textures.copper.map}
+                  metalness={0.86}
+                  roughness={0.26}
+                />
               </mesh>
             </group>
           );
         })}
 
-        {/* Circular fan shroud */}
-        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.068]}>
-          <cylinderGeometry args={[0.68, 0.7, 0.11, 32]} />
-          <meshStandardMaterial color="#0A0C12" metalness={0.78} roughness={0.38} />
+        {/* Circular recessed Netherite turbine shroud */}
+        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.08]}>
+          <cylinderGeometry args={[0.72, 0.74, 0.12, 32]} />
+          <meshStandardMaterial
+            map={textures.netherite.map}
+            metalness={0.88}
+            roughness={0.28}
+          />
         </mesh>
 
-        {/* Actively spinning 9-blade cooling turbine fan */}
-        <group ref={fanRef} position={[0, 0, 0.125]}>
+        {/* Actively spinning 9-blade metallic turbine fan + glowing crimson hub */}
+        <group ref={fanRef} position={[0, 0, 0.145]}>
           <mesh rotation={[Math.PI / 2, 0, 0]}>
-            <cylinderGeometry args={[0.2, 0.2, 0.06, 20]} />
-            <meshStandardMaterial color="#1E293B" metalness={0.88} roughness={0.24} />
+            <cylinderGeometry args={[0.21, 0.21, 0.068, 24]} />
+            <meshStandardMaterial color="#4B5563" metalness={0.92} roughness={0.2} />
           </mesh>
-          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.032]}>
-            <cylinderGeometry args={[0.1, 0.1, 0.015, 16]} />
-            <meshStandardMaterial color="#C86D2D" metalness={0.9} roughness={0.2} />
+          <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.036]}>
+            <cylinderGeometry args={[0.11, 0.11, 0.018, 16]} />
+            <meshStandardMaterial
+              color="#DC2626"
+              emissive="#DC2626"
+              emissiveIntensity={2.0}
+            />
           </mesh>
           {Array.from({ length: 9 }).map((_, b) => {
             const ang = (b / 9) * Math.PI * 2;
             return (
               <group key={b} rotation={[0, 0, ang]}>
-                <mesh position={[0.42, 0, 0]} rotation={[0.46, 0, 0.2]}>
-                  <boxGeometry args={[0.46, 0.12, 0.022]} />
-                  <meshStandardMaterial color="#2C3240" metalness={0.62} roughness={0.32} />
+                <mesh position={[0.44, 0, 0]} rotation={[0.5, 0, 0.22]} castShadow>
+                  <boxGeometry args={[0.48, 0.13, 0.024]} />
+                  <meshStandardMaterial color="#94A3B8" metalness={0.9} roughness={0.22} />
                 </mesh>
               </group>
             );
@@ -468,40 +497,49 @@ const ExplodedNativeModel: React.FC<ExplodedNative3DProps> = ({
         </group>
       </group>
 
-      {/* ================= LAYER 5: REAR METAL CHASSIS ================= */}
+      {/* ================= LAYER 5: CHISELED REAR ARMOR CHASSIS ================= */}
       <group ref={layer5Ref}>
-        <RoundedBox args={[3.78, 2.34, 0.18]} radius={0.07} smoothness={3} castShadow receiveShadow>
+        <RoundedBox args={[3.82, 2.38, 0.2]} radius={0.07} smoothness={3} castShadow receiveShadow>
           <meshStandardMaterial
-            color="#0B0F1A"
-            metalness={0.78}
-            roughness={0.42}
-            bumpMap={textures.grainBump}
-            bumpScale={0.012}
+            map={textures.blackstone.map}
+            bumpMap={textures.blackstone.bumpMap}
+            bumpScale={0.028}
+            roughnessMap={textures.blackstone.roughnessMap}
+            metalness={0.62}
+            roughness={0.38}
           />
         </RoundedBox>
-        {/* Engraved rear plaque (`VNIAC v2.2.0 — NATIVE CORE`) facing out & visible on explosion */}
-        <mesh position={[0, 0, 0.095]}>
-          <planeGeometry args={[2.56, 0.8]} />
-          <meshStandardMaterial map={textures.rearPlaqueMap} metalness={0.72} roughness={0.34} />
+        {/* Brushed-aluminum serial plaque (`VNIAC v2.2.0 — NATIVE CORE`) */}
+        <mesh position={[0, 0, 0.105]}>
+          <planeGeometry args={[2.68, 0.84]} />
+          <meshStandardMaterial map={textures.rearPlaqueMap} metalness={0.78} roughness={0.28} />
         </mesh>
-        {/* Engraved plaque also on back side */}
-        <mesh position={[0, 0, -0.095]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[2.56, 0.8]} />
-          <meshStandardMaterial map={textures.rearPlaqueMap} metalness={0.72} roughness={0.34} />
+        <mesh position={[0, 0, -0.105]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[2.68, 0.84]} />
+          <meshStandardMaterial map={textures.rearPlaqueMap} metalness={0.78} roughness={0.28} />
         </mesh>
-        {/* Redstone power port on side edge */}
-        <mesh position={[-1.9, -0.52, 0]}>
-          <boxGeometry args={[0.06, 0.22, 0.12]} />
-          <meshStandardMaterial color="#DC2626" emissive="#DC2626" emissiveIntensity={0.65} />
+        {/* Recessed rear ventilation slots left & right */}
+        {[-1.56, 1.56].map((vx, side) =>
+          [-0.5, -0.25, 0, 0.25, 0.5].map((vy, i) => (
+            <mesh key={`${side}-${i}`} position={[vx, vy, 0.105]}>
+              <boxGeometry args={[0.3, 0.06, 0.02]} />
+              <meshStandardMaterial color="#0A0B0F" roughness={0.9} />
+            </mesh>
+          ))
+        )}
+        {/* Metallic Redstone power port on side */}
+        <mesh position={[-1.93, -0.52, 0]} castShadow>
+          <boxGeometry args={[0.08, 0.26, 0.14]} />
+          <meshStandardMaterial color="#DC2626" emissive="#DC2626" emissiveIntensity={1.6} />
         </mesh>
-        {/* 4 corner rubber isolation feet */}
+        {/* Corner mounting bosses */}
         {[
-          [-1.58, -1.2],
-          [1.58, -1.2],
+          [-1.62, -1.23],
+          [1.62, -1.23],
         ].map(([fx, fy], idx) => (
           <mesh key={idx} position={[fx, fy, 0]}>
-            <boxGeometry args={[0.28, 0.07, 0.2]} />
-            <meshStandardMaterial color="#040507" roughness={0.95} />
+            <boxGeometry args={[0.32, 0.09, 0.22]} />
+            <meshStandardMaterial color="#272A34" metalness={0.72} roughness={0.48} />
           </mesh>
         ))}
       </group>
@@ -515,20 +553,26 @@ export const ExplodedNative3D: React.FC<ExplodedNative3DProps & { active?: boole
 }) => {
   return (
     <Canvas
-      shadows
+      shadows="percentage"
       frameloop={active ? 'always' : 'never'}
-      dpr={[1, 1.5]}
+      dpr={[1, 2]}
       camera={{ position: [3.35, 1.55, 4.95], fov: 35 }}
-      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+      gl={{
+        antialias: true,
+        alpha: true,
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.15,
+        powerPreference: 'high-performance',
+      }}
       className="w-full h-full"
     >
       <StudioRig tint="cobalt" />
       <ExplodedNativeModel {...props} />
       <ContactShadows
         frames={1}
-        position={[0, -1.55, 0]}
-        opacity={0.55}
-        scale={11}
+        position={[0, -1.62, 0]}
+        opacity={0.62}
+        scale={11.5}
         blur={2.6}
         far={5}
         color="#01040B"

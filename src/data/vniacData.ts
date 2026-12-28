@@ -173,8 +173,8 @@ export const NATIVE_STEPS: NativeStep[] = [
     ],
     faderValue: 0.45,
     explodeAmount: 1,
-    cameraPos: [3.35, 1.55, 4.95],
-    cameraTarget: [0, 0.05, 0],
+    cameraPos: [4.15, 1.52, 5.55],
+    cameraTarget: [0, 0.08, 0],
   },
   {
     id: 'sprt',

@@ -7,26 +7,47 @@ import {
   getSharedTexturePack,
 } from './ProceduralMaterials';
 
+/** Recessed thin physical glass pane giving real studio softbox reflections over OLED/LED screens */
+export const GlassScreenOverlay: React.FC<{
+  width: number;
+  height: number;
+  position: [number, number, number];
+}> = ({ width, height, position }) => (
+  <mesh position={position}>
+    <planeGeometry args={[width, height]} />
+    <meshPhysicalMaterial
+      color="#E2E8F0"
+      transparent
+      opacity={0.16}
+      roughness={0.06}
+      metalness={0.1}
+      clearcoat={1.0}
+      clearcoatRoughness={0.05}
+      reflectivity={0.9}
+      depthWrite={false}
+    />
+  </mesh>
+);
+
+/** Slotted brushed-Netherite corner hex screw inside recessed dark countersunk well */
 export const HexScrew: React.FC<{
   position: [number, number, number];
   scale?: number;
 }> = ({ position, scale = 1 }) => {
   return (
     <group position={position} rotation={[Math.PI / 2, 0, 0]} scale={scale}>
-      {/* Countersunk dark socket */}
       <mesh>
-        <cylinderGeometry args={[0.056, 0.056, 0.016, 16]} />
-        <meshStandardMaterial color="#050507" roughness={0.7} metalness={0.5} />
+        <cylinderGeometry args={[0.068, 0.068, 0.018, 16]} />
+        <meshStandardMaterial color="#0A0B0F" roughness={0.78} metalness={0.4} />
       </mesh>
-      {/* Brushed titanium screw head */}
-      <mesh position={[0, 0.008, 0]}>
-        <cylinderGeometry args={[0.044, 0.046, 0.02, 16]} />
-        <meshStandardMaterial color="#7C828D" roughness={0.28} metalness={0.9} />
+      <mesh position={[0, 0.01, 0]} castShadow>
+        <cylinderGeometry args={[0.052, 0.055, 0.024, 6]} />
+        <meshStandardMaterial color="#94A3B8" roughness={0.24} metalness={0.92} />
       </mesh>
-      {/* Recessed dark hex slot */}
-      <mesh position={[0, 0.0185, 0]}>
-        <cylinderGeometry args={[0.021, 0.021, 0.008, 6]} />
-        <meshStandardMaterial color="#090A0D" roughness={0.9} metalness={0.2} />
+      {/* Slotted screwdriver groove */}
+      <mesh position={[0, 0.0225, 0]} rotation={[0, 0.55, 0]}>
+        <boxGeometry args={[0.068, 0.008, 0.014]} />
+        <meshStandardMaterial color="#090A0E" roughness={0.9} metalness={0.15} />
       </mesh>
     </group>
   );
@@ -41,10 +62,11 @@ interface KnurledKnobProps {
   pointerFollow?: boolean;
 }
 
+/** Multi-part knurled Netherite rotary dial with base collar, ribbed barrel & engraved notch */
 export const KnurledKnob: React.FC<KnurledKnobProps> = ({
   position,
-  radius = 0.16,
-  height = 0.13,
+  radius = 0.17,
+  height = 0.14,
   targetAngle,
   accentColor = '#F5F0E6',
   pointerFollow = false,
@@ -65,42 +87,48 @@ export const KnurledKnob: React.FC<KnurledKnobProps> = ({
 
   return (
     <group position={position}>
-      {/* Fixed base collar ring */}
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.01]}>
-        <cylinderGeometry args={[radius * 1.16, radius * 1.2, 0.026, 32]} />
-        <meshStandardMaterial color="#181A20" metalness={0.65} roughness={0.45} />
+      {/* Fixed chamfered mounting collar */}
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.012]} castShadow>
+        <cylinderGeometry args={[radius * 1.18, radius * 1.24, 0.028, 32]} />
+        <meshStandardMaterial
+          map={textures.netherite.map}
+          bumpMap={textures.netherite.bumpMap}
+          bumpScale={0.008}
+          metalness={0.86}
+          roughness={0.28}
+        />
       </mesh>
-      {/* Rotating machined knurled body */}
-      <group ref={rotRef} position={[0, 0, height * 0.5 + 0.016]}>
-        <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
-          <cylinderGeometry args={[radius, radius * 1.03, height, 36]} />
+      {/* Rotating knurled cylinder */}
+      <group ref={rotRef} position={[0, 0, height * 0.5 + 0.02]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} castShadow receiveShadow>
+          <cylinderGeometry args={[radius, radius * 1.04, height, 40]} />
           <meshStandardMaterial
-            color="#262933"
-            metalness={0.86}
-            roughness={0.34}
-            bumpMap={textures.knurlBump}
-            bumpScale={0.028}
-          />
-        </mesh>
-        {/* Top chamfered anodized cap */}
-        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, height * 0.48]}>
-          <cylinderGeometry args={[radius * 0.86, radius * 0.94, 0.024, 32]} />
-          <meshStandardMaterial
-            color="#111319"
-            metalness={0.78}
+            color="#5A6070"
+            metalness={0.88}
             roughness={0.28}
-            bumpMap={textures.grainBump}
-            bumpScale={0.004}
+            bumpMap={textures.knurlBump}
+            bumpScale={0.036}
           />
         </mesh>
-        {/* Engraved tick line indicator */}
-        <mesh position={[0, radius * 0.46, height * 0.5 + 0.012]}>
-          <boxGeometry args={[radius * 0.14, radius * 0.56, 0.012]} />
+        {/* Top recessed bevel cap */}
+        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, height * 0.49]}>
+          <cylinderGeometry args={[radius * 0.82, radius * 0.94, 0.028, 32]} />
+          <meshStandardMaterial
+            map={textures.netherite.map}
+            bumpMap={textures.netherite.bumpMap}
+            bumpScale={0.008}
+            metalness={0.85}
+            roughness={0.26}
+          />
+        </mesh>
+        {/* Engraved bright indicator notch */}
+        <mesh position={[0, radius * 0.44, height * 0.5 + 0.016]}>
+          <boxGeometry args={[radius * 0.16, radius * 0.62, 0.014]} />
           <meshStandardMaterial
             color={accentColor}
             emissive={accentColor === '#DC2626' ? '#DC2626' : '#000000'}
-            emissiveIntensity={accentColor === '#DC2626' ? 0.65 : 0}
-            roughness={0.4}
+            emissiveIntensity={accentColor === '#DC2626' ? 1.8 : 0}
+            roughness={0.3}
           />
         </mesh>
       </group>
@@ -116,19 +144,20 @@ interface ChromeToggleSwitchProps {
   ledColor?: string;
 }
 
+/** Authentic industrial/Redstone toggle lever with hex nut, metallic collar & glowing status LED */
 export const ChromeToggleSwitch: React.FC<ChromeToggleSwitchProps> = ({
   position,
   active,
   onToggle,
   scale = 1,
-  ledColor = '#DC2626',
+  ledColor = '#EF4444',
 }) => {
   const leverRef = useRef<THREE.Group>(null);
   const [hovered, setHovered] = useState(false);
 
   useFrame((_, delta) => {
     if (!leverRef.current) return;
-    const goalX = active ? -0.56 : 0.56;
+    const goalX = active ? -0.58 : 0.58;
     leverRef.current.rotation.x = THREE.MathUtils.damp(
       leverRef.current.rotation.x,
       goalX,
@@ -157,50 +186,55 @@ export const ChromeToggleSwitch: React.FC<ChromeToggleSwitchProps> = ({
         document.body.style.cursor = 'auto';
       }}
     >
-      {/* Status LED directly above switch */}
-      <mesh position={[0, 0.24, 0.014]}>
-        <boxGeometry args={[0.068, 0.032, 0.018]} />
+      {/* Glowing mini Redstone status LED bezel & dot */}
+      <mesh position={[0, 0.25, 0.014]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.046, 0.052, 0.022, 16]} />
+        <meshStandardMaterial color="#3F4452" metalness={0.88} roughness={0.28} />
+      </mesh>
+      <mesh position={[0, 0.25, 0.028]}>
+        <sphereGeometry args={[0.032, 12, 12]} />
         <meshStandardMaterial
-          color={active ? ledColor : '#1E1E24'}
+          color={active ? ledColor : '#27272A'}
           emissive={active ? ledColor : '#000000'}
-          emissiveIntensity={active ? 2.4 : 0}
-          roughness={0.3}
+          emissiveIntensity={active ? 2.6 : 0}
+          roughness={0.2}
         />
       </mesh>
-      {/* Hex mounting nut collar */}
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.025]}>
-        <cylinderGeometry args={[0.088, 0.094, 0.044, 6]} />
+
+      {/* Recessed rubber boot & metallic hex nut washer */}
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.028]} castShadow>
+        <cylinderGeometry args={[0.098, 0.106, 0.05, 6]} />
         <meshStandardMaterial
-          color={hovered ? '#E2E8F0' : '#9AA1AE'}
-          metalness={0.92}
-          roughness={0.22}
+          color={hovered ? '#F1F5F9' : '#B4BCC9'}
+          metalness={0.94}
+          roughness={0.2}
         />
       </mesh>
-      {/* Inner threaded bushing */}
-      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.048]}>
-        <cylinderGeometry args={[0.056, 0.062, 0.04, 16]} />
-        <meshStandardMaterial color="#181A20" metalness={0.75} roughness={0.38} />
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.056]}>
+        <cylinderGeometry args={[0.062, 0.07, 0.044, 16]} />
+        <meshStandardMaterial color="#333742" metalness={0.84} roughness={0.32} />
       </mesh>
-      {/* Hinged brushed chrome lever */}
-      <group ref={leverRef} position={[0, 0, 0.055]}>
-        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.14]} castShadow>
-          <cylinderGeometry args={[0.028, 0.02, 0.28, 16]} />
-          <meshStandardMaterial color="#E5E7EB" metalness={0.95} roughness={0.14} />
+      {/* Angled machined chrome lever stem */}
+      <group ref={leverRef} position={[0, 0, 0.064]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, 0, 0.15]} castShadow>
+          <cylinderGeometry args={[0.032, 0.022, 0.3, 18]} />
+          <meshStandardMaterial color="#E5E7EB" metalness={0.96} roughness={0.14} />
         </mesh>
-        <mesh position={[0, 0, 0.28]} castShadow>
-          <sphereGeometry args={[0.039, 16, 16]} />
-          <meshStandardMaterial color="#F1F5F9" metalness={0.96} roughness={0.12} />
+        <mesh position={[0, 0, 0.3]} castShadow>
+          <sphereGeometry args={[0.044, 16, 16]} />
+          <meshStandardMaterial color="#F8FAFC" metalness={0.96} roughness={0.12} />
         </mesh>
       </group>
-      {/* Invisible generous click hitbox */}
-      <mesh position={[0, 0.02, 0.14]} visible={false}>
-        <boxGeometry args={[0.28, 0.56, 0.36]} />
+      {/* Generous invisible hitbox */}
+      <mesh position={[0, 0.04, 0.15]} visible={false}>
+        <boxGeometry args={[0.3, 0.62, 0.4]} />
         <meshBasicMaterial />
       </mesh>
     </group>
   );
 };
 
+/** Glowing Redstone Torch/Lamp jewel in a beveled Netherite housing */
 export const RedstoneJewel: React.FC<{
   position: [number, number, number];
   color?: string;
@@ -211,23 +245,23 @@ export const RedstoneJewel: React.FC<{
   useFrame((state) => {
     if (!matRef.current) return;
     matRef.current.emissiveIntensity =
-      1.85 + Math.sin(state.clock.elapsedTime * 3.1) * 0.55;
+      1.85 + Math.sin(state.clock.elapsedTime * 3.1) * 0.6;
   });
 
   return (
     <group position={position} scale={scale}>
-      <mesh rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.068, 0.074, 0.028, 16]} />
-        <meshStandardMaterial color="#8E95A2" metalness={0.92} roughness={0.22} />
+      <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+        <cylinderGeometry args={[0.078, 0.088, 0.036, 8]} />
+        <meshStandardMaterial color="#646C7E" metalness={0.9} roughness={0.22} />
       </mesh>
-      <mesh position={[0, 0, 0.026]} rotation={[Math.PI / 4, Math.PI / 4, 0]}>
-        <octahedronGeometry args={[0.044, 0]} />
+      <mesh position={[0, 0, 0.034]} rotation={[Math.PI / 4, Math.PI / 4, 0]}>
+        <octahedronGeometry args={[0.052, 0]} />
         <meshStandardMaterial
           ref={matRef}
           color={color}
           emissive={color}
-          emissiveIntensity={2.1}
-          roughness={0.18}
+          emissiveIntensity={2.0}
+          roughness={0.16}
           metalness={0.2}
         />
       </mesh>
@@ -235,6 +269,7 @@ export const RedstoneJewel: React.FC<{
   );
 };
 
+/** Deep beveled Netherite Dot-Matrix readout window with recessed glass reflection pane */
 export const DotMatrixWindow: React.FC<{
   position: [number, number, number];
   width: number;
@@ -244,35 +279,32 @@ export const DotMatrixWindow: React.FC<{
   accentBar?: boolean;
 }> = ({ position, width, height, text, color = '#F5F0E6', accentBar = false }) => {
   const tex = useMemo(
-    () => createDotMatrixDisplayTexture(text, color, '#050507', accentBar),
+    () => createDotMatrixDisplayTexture(text, color, '#06070B', accentBar),
     [text, color, accentBar]
   );
+  const textures = useMemo(() => getSharedTexturePack(), []);
 
   return (
     <group position={position}>
-      <RoundedBox args={[width + 0.06, height + 0.06, 0.032]} radius={0.015} smoothness={2}>
-        <meshStandardMaterial color="#16181F" metalness={0.78} roughness={0.34} />
+      <RoundedBox args={[width + 0.09, height + 0.09, 0.052]} radius={0.02} smoothness={2} castShadow>
+        <meshStandardMaterial
+          map={textures.netherite.map}
+          bumpMap={textures.netherite.bumpMap}
+          bumpScale={0.008}
+          metalness={0.85}
+          roughness={0.28}
+        />
       </RoundedBox>
-      <mesh position={[0, 0, 0.018]}>
+      <mesh position={[0, 0, 0.028]}>
         <planeGeometry args={[width, height]} />
         <meshBasicMaterial map={tex} toneMapped={false} />
       </mesh>
-      <mesh position={[0, 0, 0.022]}>
-        <planeGeometry args={[width, height]} />
-        <meshPhysicalMaterial
-          color="#FFFFFF"
-          transparent
-          opacity={0.06}
-          roughness={0.05}
-          metalness={0.1}
-          clearcoat={1}
-          clearcoatRoughness={0.05}
-        />
-      </mesh>
+      <GlassScreenOverlay width={width} height={height} position={[0, 0, 0.036]} />
     </group>
   );
 };
 
+/** Sculpted stepped mechanical keycap sitting inside a dark switch housing */
 export const TactileKeycap: React.FC<{
   position: [number, number, number];
   width?: number;
@@ -280,25 +312,48 @@ export const TactileKeycap: React.FC<{
   depth?: number;
   color?: string;
   glowColor?: string;
+  legend?: string;
   onPress?: () => void;
 }> = ({
   position,
-  width = 0.24,
-  height = 0.22,
-  depth = 0.11,
-  color = '#1B1D24',
+  width = 0.28,
+  height = 0.25,
+  depth = 0.12,
+  color = '#2B2F3B',
   glowColor,
+  legend,
   onPress,
 }) => {
   const groupRef = useRef<THREE.Group>(null);
   const [pressed, setPressed] = useState(false);
 
+  const legendTex = useMemo(() => {
+    if (!legend) return null;
+    const canvas = document.createElement('canvas');
+    canvas.width = 256;
+    canvas.height = 128;
+    const ctx = canvas.getContext('2d')!;
+    ctx.clearRect(0, 0, 256, 128);
+    ctx.strokeStyle = 'rgba(245,240,230,0.45)';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(12, 12, 232, 104);
+    ctx.fillStyle = '#FFF5E6';
+    ctx.font = 'bold 42px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(legend, 128, 66);
+    const tex = new THREE.CanvasTexture(canvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    tex.needsUpdate = true;
+    return tex;
+  }, [legend]);
+
   useFrame((_, delta) => {
     if (!groupRef.current) return;
-    const zTarget = pressed ? -0.042 : 0;
     groupRef.current.position.z = THREE.MathUtils.damp(
       groupRef.current.position.z,
-      zTarget,
+      pressed ? -0.052 : 0,
       20,
       delta
     );
@@ -306,14 +361,18 @@ export const TactileKeycap: React.FC<{
 
   return (
     <group position={position}>
-      {/* Recessed well socket */}
-      <mesh position={[0, 0, -0.01]}>
-        <boxGeometry args={[width + 0.04, height + 0.04, 0.03]} />
-        <meshStandardMaterial color="#050507" roughness={0.9} />
-      </mesh>
+      {/* Recessed dark switch well housing */}
+      <RoundedBox
+        args={[width + 0.07, height + 0.07, 0.044]}
+        radius={0.018}
+        smoothness={2}
+        position={[0, 0, 0.006]}
+      >
+        <meshStandardMaterial color="#12141B" roughness={0.62} metalness={0.45} />
+      </RoundedBox>
       {glowColor && (
-        <mesh position={[0, -height * 0.56, 0.004]}>
-          <boxGeometry args={[width * 0.65, 0.016, 0.014]} />
+        <mesh position={[0, -height * 0.56, 0.022]}>
+          <boxGeometry args={[width * 0.72, 0.02, 0.018]} />
           <meshStandardMaterial
             color={glowColor}
             emissive={glowColor}
@@ -339,26 +398,35 @@ export const TactileKeycap: React.FC<{
       >
         <RoundedBox
           args={[width, height, depth]}
-          radius={0.022}
+          radius={0.026}
           smoothness={2}
-          position={[0, 0, depth * 0.45]}
+          position={[0, 0, depth * 0.48 + 0.01]}
           castShadow
         >
-          <meshStandardMaterial color={color} roughness={0.36} metalness={0.22} />
-        </RoundedBox>
-        {/* Sculpted top dish bevel */}
-        <RoundedBox
-          args={[width * 0.78, height * 0.76, 0.022]}
-          radius={0.015}
-          smoothness={2}
-          position={[0, 0, depth * 0.91]}
-        >
           <meshStandardMaterial
-            color={color === '#DC2626' ? '#EF4444' : '#23262F'}
-            roughness={0.44}
-            metalness={0.18}
+            color={color}
+            roughness={color === '#DC2626' ? 0.34 : 0.46}
+            metalness={color === '#DC2626' ? 0.14 : 0.32}
           />
         </RoundedBox>
+        <RoundedBox
+          args={[width * 0.76, height * 0.74, 0.026]}
+          radius={0.016}
+          smoothness={2}
+          position={[0, 0, depth * 0.96 + 0.01]}
+        >
+          <meshStandardMaterial
+            color={color === '#DC2626' ? '#EF4444' : '#3E4454'}
+            roughness={0.38}
+            metalness={0.22}
+          />
+        </RoundedBox>
+        {legendTex && (
+          <mesh position={[0, 0, depth * 1.11 + 0.012]}>
+            <planeGeometry args={[width * 0.72, height * 0.46]} />
+            <meshBasicMaterial map={legendTex} transparent toneMapped={false} />
+          </mesh>
+        )}
       </group>
     </group>
   );

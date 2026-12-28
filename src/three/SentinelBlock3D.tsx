@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { StudioRig } from './StudioRig';
 import {
   DotMatrixWindow,
+  GlassScreenOverlay,
   HexScrew,
   KnurledKnob,
   RedstoneJewel,
@@ -23,7 +24,6 @@ const SentinelModel: React.FC = () => {
   const { size } = useThree();
   const textures = useMemo(() => getSharedTexturePack(), []);
 
-  // Dedicated 256x144 pixel-art OLED canvas texture (THREE.NearestFilter)
   const oled = useMemo(() => {
     const canvas = document.createElement('canvas');
     canvas.width = SCREEN_W;
@@ -38,53 +38,45 @@ const SentinelModel: React.FC = () => {
     return { ctx, tex };
   }, []);
 
-  // Crisp silkscreen markings decal
-  const faceplateTex = useMemo(
+  // Transparent laser-etched silkscreen decal sitting over the real pixel Blackstone faceplate
+  const decalTex = useMemo(
     () =>
-      createFaceplateLabelTexture(512, 768, '#0A0A0D', (ctx, w, h) => {
-        // Subtle recessed inner hairline border
-        ctx.strokeStyle = 'rgba(245,240,230,0.12)';
+      createFaceplateLabelTexture(512, 768, (ctx, w, h) => {
+        ctx.strokeStyle = 'rgba(245,240,230,0.22)';
         ctx.lineWidth = 3;
         ctx.strokeRect(20, 20, w - 40, h - 40);
 
-        // Top markings
         ctx.fillStyle = '#F5F0E6';
         ctx.font = 'bold 20px "JetBrains Mono", monospace';
         ctx.textAlign = 'left';
-        ctx.fillText('VNIAC // SENTINEL-01', 40, 56);
-        ctx.fillStyle = '#DC2626';
+        ctx.fillText('VNIAC // OBSERVER-01', 38, 56);
+        ctx.fillStyle = '#EF4444';
         ctx.textAlign = 'right';
-        ctx.fillText('v2.2.0', w - 40, 56);
+        ctx.fillText('v2.2.0', w - 38, 56);
 
-        // Dial silkscreen labels & radial tick arcs
         const drawDialScale = (cx: number, cy: number, label: string) => {
-          ctx.strokeStyle = 'rgba(245,240,230,0.35)';
-          ctx.lineWidth = 2;
+          ctx.strokeStyle = 'rgba(245,240,230,0.52)';
+          ctx.lineWidth = 2.5;
           for (let i = 0; i <= 10; i++) {
             const ang = Math.PI * 0.75 + (i / 10) * Math.PI * 1.5;
-            const x1 = cx + Math.cos(ang) * 58;
-            const y1 = cy + Math.sin(ang) * 58;
-            const x2 = cx + Math.cos(ang) * 68;
-            const y2 = cy + Math.sin(ang) * 68;
             ctx.beginPath();
-            ctx.moveTo(x1, y1);
-            ctx.lineTo(x2, y2);
+            ctx.moveTo(cx + Math.cos(ang) * 58, cy + Math.sin(ang) * 58);
+            ctx.lineTo(cx + Math.cos(ang) * 70, cy + Math.sin(ang) * 70);
             ctx.stroke();
           }
-          ctx.fillStyle = 'rgba(245,240,230,0.75)';
-          ctx.font = 'bold 18px "JetBrains Mono", monospace';
+          ctx.fillStyle = '#F5F0E6';
+          ctx.font = 'bold 20px "JetBrains Mono", monospace';
           ctx.textAlign = 'center';
-          ctx.fillText(label, cx, cy + 88);
+          ctx.fillText(label, cx, cy + 92);
         };
 
-        drawDialScale(156, 384, 'SENS');
-        drawDialScale(356, 384, 'SPRT');
+        drawDialScale(156, 386, 'SENS');
+        drawDialScale(356, 386, 'SPRT');
 
-        // Bottom glyph labels
-        ctx.fillStyle = 'rgba(245,240,230,0.46)';
-        ctx.font = '14px "JetBrains Mono", monospace';
+        ctx.fillStyle = 'rgba(245,240,230,0.72)';
+        ctx.font = 'bold 14px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
-        ctx.fillText('RUST / JNI  •  64-TICK  •  ZERO-GC', w / 2, h - 42);
+        ctx.fillText('RUST / JNI  •  64-TICK  •  ZERO-GC', w / 2, h - 38);
       }),
     []
   );
@@ -92,13 +84,12 @@ const SentinelModel: React.FC = () => {
   useEffect(() => {
     return () => {
       oled.tex.dispose();
-      faceplateTex.dispose();
+      decalTex.dispose();
     };
-  }, [oled, faceplateTex]);
+  }, [oled, decalTex]);
 
   useFrame((state, delta) => {
     const t = state.clock.elapsedTime;
-    // Update pixel OLED at ~30Hz
     if (t - lastDrawRef.current > 0.033) {
       lastDrawRef.current = t;
       drawSentinelScreen(oled.ctx, t, state.pointer.x, state.pointer.y);
@@ -108,10 +99,10 @@ const SentinelModel: React.FC = () => {
     if (unitRef.current) {
       const isMobile = size.width < 768;
       const mobileShift = isMobile ? 0 : 0.48;
-      const targetRotY = -0.26 + state.pointer.x * 0.24;
-      const targetRotX = 0.06 - state.pointer.y * 0.14;
+      const targetRotY = -0.28 + state.pointer.x * 0.24;
+      const targetRotX = 0.05 - state.pointer.y * 0.14;
       const targetY =
-        (isMobile ? 0.86 : 0.05) + Math.sin(t * 1.15) * 0.035;
+        (isMobile ? 0.52 : 0.14) + Math.sin(t * 1.15) * 0.032;
       unitRef.current.rotation.y = THREE.MathUtils.damp(
         unitRef.current.rotation.y,
         targetRotY,
@@ -139,164 +130,175 @@ const SentinelModel: React.FC = () => {
     }
   });
 
-  const responsiveScale = size.width < 640 ? 0.5 : size.width < 1024 ? 0.86 : 1.04;
+  const responsiveScale = size.width < 640 ? 0.42 : size.width < 1024 ? 0.78 : 0.94;
 
   return (
     <group ref={unitRef} scale={responsiveScale}>
-      {/* Main vertical matte-obsidian chamfered command-block enclosure */}
-      <RoundedBox args={[2.08, 3.04, 0.72]} radius={0.1} smoothness={4} castShadow receiveShadow>
+      {/* Chiseled Obsidian pixel-art outer monolith */}
+      <RoundedBox args={[2.14, 3.1, 0.76]} radius={0.09} smoothness={3} castShadow receiveShadow>
         <meshStandardMaterial
-          color="#0B0B0F"
-          metalness={0.42}
+          map={textures.obsidian.map}
+          bumpMap={textures.obsidian.bumpMap}
+          bumpScale={0.035}
+          roughnessMap={textures.obsidian.roughnessMap}
+          metalness={0.34}
           roughness={0.62}
-          bumpMap={textures.grainBump}
-          bumpScale={0.012}
-          roughnessMap={textures.grainRoughness}
         />
       </RoundedBox>
 
-      {/* Pixel-notched corner armor guards (Minecraft Command-Block DNA) */}
+      {/* Stepped Brushed Netherite corner armor guards (Minecraft Command-Block DNA) */}
       {[
-        [-0.99, 1.46],
-        [0.99, 1.46],
-        [-0.99, -1.46],
-        [0.99, -1.46],
+        [-1.0, 1.48],
+        [1.0, 1.48],
+        [-1.0, -1.48],
+        [1.0, -1.48],
       ].map(([cx, cy], idx) => (
-        <RoundedBox
-          key={idx}
-          args={[0.24, 0.24, 0.78]}
-          radius={0.025}
-          smoothness={2}
-          position={[cx, cy, 0]}
-          castShadow
-        >
-          <meshStandardMaterial
-            color="#15171F"
-            metalness={0.78}
-            roughness={0.34}
-            bumpMap={textures.grainBump}
-            bumpScale={0.008}
-          />
-        </RoundedBox>
-      ))}
-
-      {/* Subtle crimson recessed waist trim stripe */}
-      <mesh position={[0, -0.45, -0.02]}>
-        <boxGeometry args={[2.11, 0.036, 0.74]} />
-        <meshStandardMaterial
-          color="#DC2626"
-          emissive="#DC2626"
-          emissiveIntensity={0.45}
-          roughness={0.35}
-        />
-      </mesh>
-
-      {/* Side machined cooling vent slots */}
-      {[-0.3, -0.1, 0.1, 0.3, 0.5, 0.7].map((vy, i) => (
-        <group key={i}>
-          <mesh position={[-1.045, vy, 0]}>
-            <boxGeometry args={[0.03, 0.055, 0.38]} />
-            <meshStandardMaterial color="#030305" roughness={0.9} />
-          </mesh>
-          <mesh position={[1.045, vy, 0]}>
-            <boxGeometry args={[0.03, 0.055, 0.38]} />
-            <meshStandardMaterial color="#030305" roughness={0.9} />
+        <group key={idx} position={[cx, cy, 0]}>
+          <RoundedBox args={[0.3, 0.3, 0.82]} radius={0.024} smoothness={2} castShadow receiveShadow>
+            <meshStandardMaterial
+              map={textures.netherite.map}
+              bumpMap={textures.netherite.bumpMap}
+              bumpScale={0.018}
+              roughnessMap={textures.netherite.roughnessMap}
+              metalness={0.88}
+              roughness={0.26}
+            />
+          </RoundedBox>
+          {/* Glowing Redstone corner rune notch */}
+          <mesh position={[cx > 0 ? -0.02 : 0.02, cy > 0 ? -0.02 : 0.02, 0.414]}>
+            <boxGeometry args={[0.075, 0.075, 0.012]} />
+            <meshStandardMaterial
+              color="#DC2626"
+              emissive="#DC2626"
+              emissiveIntensity={1.8}
+            />
           </mesh>
         </group>
       ))}
 
-      {/* Front silkscreen anodized plate */}
-      <mesh position={[0, 0, 0.362]}>
-        <planeGeometry args={[1.88, 2.84]} />
+      {/* Recessed Redstone waist channel around monolith */}
+      <mesh position={[0, -0.46, 0]}>
+        <boxGeometry args={[2.17, 0.044, 0.78]} />
         <meshStandardMaterial
-          map={faceplateTex}
-          metalness={0.46}
-          roughness={0.56}
-          bumpMap={textures.grainBump}
-          bumpScale={0.008}
+          color="#DC2626"
+          emissive="#DC2626"
+          emissiveIntensity={1.8}
+          roughness={0.3}
         />
       </mesh>
 
-      {/* 4 corner machined hex screws */}
-      <HexScrew position={[-0.84, 1.32, 0.364]} />
-      <HexScrew position={[0.84, 1.32, 0.364]} />
-      <HexScrew position={[-0.84, -1.32, 0.364]} />
-      <HexScrew position={[0.84, -1.32, 0.364]} />
+      {/* Brushed side cooling ribs */}
+      {[-0.25, -0.05, 0.15, 0.35, 0.55, 0.75].map((vy, i) => (
+        <group key={i}>
+          <mesh position={[-1.08, vy, 0]} castShadow>
+            <boxGeometry args={[0.05, 0.07, 0.46]} />
+            <meshStandardMaterial color="#4A4E5D" metalness={0.88} roughness={0.26} />
+          </mesh>
+          <mesh position={[1.08, vy, 0]} castShadow>
+            <boxGeometry args={[0.05, 0.07, 0.46]} />
+            <meshStandardMaterial color="#4A4E5D" metalness={0.88} roughness={0.26} />
+          </mesh>
+        </group>
+      ))}
 
-      {/* Top recessed OLED bezel cavity with Sentinel Radar Eyes */}
-      <group position={[0, 0.68, 0.365]}>
-        <RoundedBox args={[1.66, 0.99, 0.08]} radius={0.04} smoothness={2}>
-          <meshStandardMaterial color="#12141B" metalness={0.8} roughness={0.3} />
+      {/* Recessed Polished Blackstone inner faceplate */}
+      <RoundedBox args={[1.92, 2.86, 0.04]} radius={0.03} smoothness={2} position={[0, 0, 0.382]} receiveShadow>
+        <meshStandardMaterial
+          map={textures.blackstone.map}
+          bumpMap={textures.blackstone.bumpMap}
+          bumpScale={0.025}
+          roughnessMap={textures.blackstone.roughnessMap}
+          metalness={0.42}
+          roughness={0.58}
+        />
+      </RoundedBox>
+      {/* Laser-etched silkscreen decal sitting just above stone */}
+      <mesh position={[0, 0, 0.405]}>
+        <planeGeometry args={[1.88, 2.82]} />
+        <meshStandardMaterial map={decalTex} transparent roughness={0.4} metalness={0.15} />
+      </mesh>
+
+      {/* 4 slotted corner Netherite hex screws */}
+      <HexScrew position={[-0.84, 1.32, 0.406]} />
+      <HexScrew position={[0.84, 1.32, 0.406]} />
+      <HexScrew position={[-0.84, -1.32, 0.406]} />
+      <HexScrew position={[0.84, -1.32, 0.406]} />
+
+      {/* Deep recessed Netherite bezel + real glass OLED cavity */}
+      <group position={[0, 0.68, 0.41]}>
+        <RoundedBox args={[1.7, 1.02, 0.095]} radius={0.04} smoothness={2} castShadow>
+          <meshStandardMaterial
+            map={textures.netherite.map}
+            bumpMap={textures.netherite.bumpMap}
+            bumpScale={0.015}
+            metalness={0.88}
+            roughness={0.26}
+          />
         </RoundedBox>
-        <mesh position={[0, 0, 0.041]}>
+        <mesh position={[0, 0, 0.05]}>
           <planeGeometry args={[1.52, 0.855]} />
           <meshBasicMaterial map={oled.tex} toneMapped={false} />
         </mesh>
-        {/* Specular protective glass sheet */}
-        <mesh position={[0, 0, 0.046]}>
-          <planeGeometry args={[1.52, 0.855]} />
-          <meshPhysicalMaterial
-            color="#FFFFFF"
-            transparent
-            opacity={0.075}
-            roughness={0.04}
-            metalness={0.12}
-            clearcoat={1}
-            clearcoatRoughness={0.04}
-          />
-        </mesh>
+        <GlassScreenOverlay width={1.52} height={0.855} position={[0, 0, 0.058]} />
       </group>
 
-      {/* 2 machined knurled metallic rotary dials (SENS, SPRT) */}
+      {/* 2 knurled Netherite dials (`SENS`, `SPRT`) */}
       <KnurledKnob
-        position={[-0.38, -0.02, 0.364]}
-        radius={0.19}
+        position={[-0.38, -0.02, 0.408]}
+        radius={0.195}
         height={0.15}
         targetAngle={0.45 + pulseCount * 0.3}
         accentColor="#F5F0E6"
         pointerFollow
       />
       <KnurledKnob
-        position={[0.38, -0.02, 0.364]}
-        radius={0.19}
+        position={[0.38, -0.02, 0.408]}
+        radius={0.195}
         height={0.15}
         targetAngle={-0.35 - pulseCount * 0.25}
         accentColor="#DC2626"
         pointerFollow
       />
 
-      {/* Glowing Redstone status jewel between top screen and dials */}
-      <RedstoneJewel position={[0, 0.06, 0.37]} scale={0.95} />
+      {/* Glowing Redstone Torch/Lamp jewel */}
+      <RedstoneJewel position={[0, 0.08, 0.412]} scale={1.05} />
 
-      {/* 3 tactile dark-stone mini keycaps arranged as Minecraft command glyph */}
+      {/* Pixel-grid bezel housing 3 tactile Stone/Crimson command buttons */}
+      <RoundedBox args={[1.48, 0.54, 0.04]} radius={0.03} smoothness={2} position={[0, -0.76, 0.405]}>
+        <meshStandardMaterial
+          map={textures.netherite.map}
+          metalness={0.84}
+          roughness={0.32}
+        />
+      </RoundedBox>
       <TactileKeycap
-        position={[-0.44, -0.78, 0.365]}
+        position={[-0.46, -0.76, 0.422]}
         width={0.32}
         height={0.28}
-        color="#1A1C23"
+        color="#4B5263"
         glowColor="#DC2626"
         onPress={() => setPulseCount((c) => c + 1)}
       />
       <TactileKeycap
-        position={[0, -0.74, 0.365]}
+        position={[0, -0.74, 0.422]}
         width={0.38}
         height={0.34}
         color="#DC2626"
         onPress={() => setPulseCount((c) => c + 1)}
       />
       <TactileKeycap
-        position={[0.44, -0.78, 0.365]}
+        position={[0.46, -0.76, 0.422]}
         width={0.32}
         height={0.28}
-        color="#1A1C23"
+        color="#4B5263"
         glowColor="#34D399"
         onPress={() => setPulseCount((c) => c + 1)}
       />
 
-      {/* Recessed Dot-Matrix LED counter `0 GC` */}
+      {/* Recessed Dot-Matrix LED counter `0 GC` with glass pane */}
       <DotMatrixWindow
-        position={[0, -1.16, 0.368]}
-        width={0.82}
+        position={[0, -1.19, 0.415]}
+        width={0.84}
         height={0.28}
         text="0 GC"
         color="#F5F0E6"
@@ -311,22 +313,28 @@ export const SentinelBlock3D: React.FC<{ active?: boolean }> = ({
 }) => {
   return (
     <Canvas
-      shadows
+      shadows="percentage"
       frameloop={active ? 'always' : 'never'}
-      dpr={[1, 1.5]}
-      camera={{ position: [0, 0.1, 5.2], fov: 36 }}
-      gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+      dpr={[1, 2]}
+      camera={{ position: [0, 0.14, 5.75], fov: 36 }}
+      gl={{
+        antialias: true,
+        alpha: true,
+        toneMapping: THREE.ACESFilmicToneMapping,
+        toneMappingExposure: 1.15,
+        powerPreference: 'high-performance',
+      }}
       className="w-full h-full"
     >
       <StudioRig tint="crimson" />
       <SentinelModel />
       <ContactShadows
         frames={1}
-        position={[0.35, -1.85, 0]}
-        opacity={0.55}
-        scale={8}
+        position={[0.35, -1.9, 0]}
+        opacity={0.62}
+        scale={9}
         blur={2.4}
-        far={4}
+        far={4.5}
         color="#050000"
       />
     </Canvas>
