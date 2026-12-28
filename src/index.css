@@ -1,0 +1,133 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    background-color: #0a0a0c;
+    color: #f5f0e6;
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
+    overflow-x: clip;
+  }
+
+  body {
+    overflow-x: clip;
+    background-color: #0a0a0c;
+  }
+}
+
+/* Giant condensed studio backdrop header */
+.backdrop-wordmark {
+  font-family: 'Anton', Impact, sans-serif;
+  line-height: 0.82;
+  letter-spacing: -0.025em;
+  text-transform: uppercase;
+  user-select: none;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+/* Diagonal studio window-blind (gobo) shadow bands */
+.gobo-shadow {
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    -31deg,
+    rgba(0, 0, 0, 0) 0px,
+    rgba(0, 0, 0, 0) 115px,
+    rgba(0, 0, 0, 0.34) 148px,
+    rgba(0, 0, 0, 0.42) 210px,
+    rgba(0, 0, 0, 0) 252px
+  );
+  filter: blur(8px);
+  transform: scale(1.18);
+  animation: gobo-drift 18s ease-in-out infinite alternate;
+}
+
+@keyframes gobo-drift {
+  0% {
+    transform: scale(1.18) translate3d(-1.5%, -0.8%, 0);
+  }
+  100% {
+    transform: scale(1.18) translate3d(1.5%, 0.8%, 0);
+  }
+}
+
+/* Ultra-subtle hardware matte grain */
+.studio-grain {
+  pointer-events: none;
+  opacity: 0.055;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 240 240' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.92' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.85'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+/* Tactile off-white pill button */
+.pill-cream {
+  background-color: #f5f0e6;
+  color: #0a0a0c;
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    background-color 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.pill-cream:hover {
+  background-color: #ffffff;
+  transform: translateY(-1px);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+}
+
+.pill-cream:active {
+  transform: translateY(0px) scale(0.985);
+}
+
+/* Tactile dark engraved outline button */
+.pill-ghost {
+  border: 1px solid rgba(245, 240, 230, 0.24);
+  background-color: rgba(10, 10, 12, 0.38);
+  color: #f5f0e6;
+  backdrop-filter: blur(8px);
+  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+}
+
+.pill-ghost:hover {
+  border-color: rgba(245, 240, 230, 0.62);
+  background-color: rgba(245, 240, 230, 0.08);
+  transform: translateY(-1px);
+}
+
+/* Subtle crimson status pulse */
+@keyframes redstone-pulse {
+  0%, 100% {
+    opacity: 0.72;
+    box-shadow: 0 0 8px rgba(220, 38, 38, 0.75);
+  }
+  50% {
+    opacity: 1;
+    box-shadow: 0 0 16px rgba(220, 38, 38, 0.95);
+  }
+}
+
+.redstone-led {
+  animation: redstone-pulse 2.2s ease-in-out infinite;
+}
+
+/* Custom hairline scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0a0c;
+}
+::-webkit-scrollbar-thumb {
+  background: #2f2f38;
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #dc2626;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .gobo-shadow,
+  .redstone-led {
+    animation: none;
+  }
+}
