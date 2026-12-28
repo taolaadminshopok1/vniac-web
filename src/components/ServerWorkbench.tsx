@@ -29,7 +29,7 @@ export const ServerWorkbench: React.FC = () => {
   return (
     <section
       id="workbench"
-      className="relative bg-[#111115] text-[#F4F2ED] py-20 sm:py-24 border-b border-white/[0.08]"
+      className="relative scroll-mt-16 bg-[#111115] text-[#F4F2ED] py-20 sm:py-24 border-b border-white/[0.08]"
     >
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">

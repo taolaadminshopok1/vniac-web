@@ -87,7 +87,7 @@ export const ChapterNativeBlade: React.FC<ChapterNativeBladeProps> = ({
     <section
       id="native"
       ref={sectionRef}
-      className="relative bg-[#09090B] text-[#F4F2ED] border-b border-white/[0.08] py-20 sm:py-24 overflow-x-clip"
+      className="relative scroll-mt-16 bg-[#09090B] text-[#F4F2ED] border-b border-white/[0.08] py-20 sm:py-24 overflow-x-clip"
       style={{
         background:
           'radial-gradient(ellipse 65% 60% at 50% 44%, rgba(200, 109, 45, 0.14) 0%, #0D0D11 54%, #09090B 100%)',

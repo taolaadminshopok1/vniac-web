@@ -79,8 +79,24 @@ const AcceleratorScene: React.FC<{ explode: number; focusStep: number }> = ({
     );
     const e = explodeDampRef.current;
 
-    if (l1Ref.current) l1Ref.current.position.z = 0.34 + e * 1.65;
-    if (l2Ref.current) l2Ref.current.position.z = 0.16 + e * 0.85;
+    if (l1Ref.current) {
+      l1Ref.current.position.z = 0.34 + e * 1.65;
+      l1Ref.current.position.y = THREE.MathUtils.damp(
+        l1Ref.current.position.y,
+        focusStep === 1 ? 2.55 : 0,
+        4.5,
+        delta
+      );
+    }
+    if (l2Ref.current) {
+      l2Ref.current.position.z = 0.16 + e * 0.85;
+      l2Ref.current.position.y = THREE.MathUtils.damp(
+        l2Ref.current.position.y,
+        focusStep === 1 ? -2.35 : 0,
+        4.5,
+        delta
+      );
+    }
     if (l3Ref.current) l3Ref.current.position.z = 0;
     if (l4Ref.current) l4Ref.current.position.z = -0.14 - e * 0.85;
     if (l5Ref.current) l5Ref.current.position.z = -0.32 - e * 1.68;

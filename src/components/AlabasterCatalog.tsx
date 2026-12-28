@@ -70,7 +70,7 @@ export const AlabasterCatalog: React.FC<AlabasterCatalogProps> = ({
   return (
     <section
       id="catalog"
-      className="bg-[#F4F2ED] text-[#09090B] border-t border-black/15"
+      className="scroll-mt-16 bg-[#F4F2ED] text-[#09090B] border-t border-black/15"
     >
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12 py-20 sm:py-24">
         {/* Header */}
@@ -177,7 +177,7 @@ export const AlabasterCatalog: React.FC<AlabasterCatalogProps> = ({
               Câu Hỏi Từ Chủ Server
             </h2>
             <p className="mt-3 text-sm text-[#3F3F46] leading-relaxed">
-              Thông tin kỹ thuật thực tế về Paper/Folia 1.21.11+, GrimAC coexistence, lõi native 3-OS và `/vniac record`.
+              Thông tin kỹ thuật thực tế về Paper/Folia 1.21.11+, GrimAC coexistence, lõi native 3-OS và <code className="font-mono font-semibold text-[#09090B]">/vniac record</code>.
             </p>
             <button
               type="button"

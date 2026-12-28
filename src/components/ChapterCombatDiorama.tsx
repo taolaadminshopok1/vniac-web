@@ -40,7 +40,7 @@ export const ChapterCombatDiorama: React.FC<ChapterCombatDioramaProps> = ({
     <section
       id="combat"
       ref={sectionRef}
-      className="relative bg-[#111115] text-[#F4F2ED] border-b border-white/[0.08] py-20 sm:py-24 overflow-x-clip"
+      className="relative scroll-mt-16 bg-[#111115] text-[#F4F2ED] border-b border-white/[0.08] py-20 sm:py-24 overflow-x-clip"
     >
       <div className="absolute inset-0 anodized-grain" />
 
