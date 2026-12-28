@@ -22,6 +22,8 @@ export interface SharedTexturePack {
   blackstone: PbrMapSet;
   netherite: PbrMapSet;
   copper: PbrMapSet;
+  emerald: PbrMapSet;
+  sandstone: PbrMapSet;
   knurlBump: THREE.CanvasTexture;
   pcbMap: THREE.CanvasTexture;
   pcbBump: THREE.CanvasTexture;
@@ -558,6 +560,205 @@ function buildRearPlaqueTexture(): THREE.CanvasTexture {
   return tex;
 }
 
+/** 32x32 Minecraft Cut Emerald / Oxidized Teal PBR set for Telemetry Thermal Printer */
+function buildEmeraldPbr(): PbrMapSet {
+  const size = 32;
+  const [mC, m] = createCanvas(size, size);
+  const [bC, b] = createCanvas(size, size);
+  const [rC, r] = createCanvas(size, size);
+  const rand = mulberry32(2887);
+  const tones = ['#064E3B', '#047857', '#059669', '#10B981', '#065F46'];
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const border = Math.min(x, y, size - 1 - x, size - 1 - y);
+      const isGroove = border === 0;
+      const isBevel = border === 1 || border === 2;
+      const isFacet = (x + y) % 13 === 0 || (x === 8 && y > 6 && y < 25);
+
+      let color = tones[Math.floor(rand() * tones.length)];
+      let bump = 128 + Math.floor(rand() * 38);
+      let rough = 104 + Math.floor(rand() * 44);
+
+      if (isGroove) {
+        color = '#022C22';
+        bump = 28;
+        rough = 205;
+      } else if (isBevel) {
+        color = x < 4 || y < 4 ? '#34D399' : '#047857';
+        bump = 208;
+        rough = 76;
+      } else if (isFacet) {
+        color = '#6EE7B7';
+        bump = 186;
+        rough = 68;
+      }
+
+      m.fillStyle = color;
+      m.fillRect(x, y, 1, 1);
+      b.fillStyle = `rgb(${bump},${bump},${bump})`;
+      b.fillRect(x, y, 1, 1);
+      r.fillStyle = `rgb(${rough},${rough},${rough})`;
+      r.fillRect(x, y, 1, 1);
+    }
+  }
+
+  return {
+    map: finalizePixelTex(mC, 2, 2, true),
+    bumpMap: finalizePixelTex(bC, 2, 2, false),
+    roughnessMap: finalizePixelTex(rC, 2, 2, false),
+  };
+}
+
+/** 32x32 Warm Cut Sandstone / Retro Cream PBR set for Dev API Microcomputer */
+function buildSandstonePbr(): PbrMapSet {
+  const size = 32;
+  const [mC, m] = createCanvas(size, size);
+  const [bC, b] = createCanvas(size, size);
+  const [rC, r] = createCanvas(size, size);
+  const rand = mulberry32(8423);
+  const tones = ['#E6D7BC', '#EFE3CC', '#D8C5A3', '#F5ECDA', '#CBB590'];
+
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const seam = y === 0 || (y === 16 && x % 4 !== 0) || x === 0;
+      const band = y > 2 && y < 6 ? 1 : 0;
+      let color = tones[(Math.floor(rand() * 4) + band) % tones.length];
+      let bump = 132 + Math.floor(rand() * 34);
+      let rough = 138 + Math.floor(rand() * 38);
+
+      if (seam) {
+        color = '#AD9570';
+        bump = 46;
+        rough = 212;
+      } else if (y === 1 || x === 1) {
+        color = '#FAF3E6';
+        bump = 196;
+        rough = 108;
+      }
+
+      m.fillStyle = color;
+      m.fillRect(x, y, 1, 1);
+      b.fillStyle = `rgb(${bump},${bump},${bump})`;
+      b.fillRect(x, y, 1, 1);
+      r.fillStyle = `rgb(${rough},${rough},${rough})`;
+      r.fillRect(x, y, 1, 1);
+    }
+  }
+
+  return {
+    map: finalizePixelTex(mC, 3, 2, true),
+    bumpMap: finalizePixelTex(bC, 3, 2, false),
+    roughnessMap: finalizePixelTex(rC, 3, 2, false),
+  };
+}
+
+/** High-DPI serrated white thermal receipt printout texture for TelemetryPrinter3D */
+export function createReceiptTexture(): THREE.CanvasTexture {
+  const w = 320;
+  const h = 480;
+  const [canvas, ctx] = createCanvas(w, h);
+  ctx.clearRect(0, 0, w, h);
+
+  // Draw serrated white thermal paper polygon
+  ctx.fillStyle = '#F7F3EA';
+  ctx.beginPath();
+  ctx.moveTo(0, 14);
+  const tooth = 16;
+  for (let x = 0; x < w; x += tooth) {
+    ctx.lineTo(x + tooth / 2, 0);
+    ctx.lineTo(x + tooth, 14);
+  }
+  ctx.lineTo(w, h - 14);
+  for (let x = w; x > 0; x -= tooth) {
+    ctx.lineTo(x - tooth / 2, h);
+    ctx.lineTo(x - tooth, h - 14);
+  }
+  ctx.closePath();
+  ctx.fill();
+
+  // Subtle paper border ink
+  ctx.strokeStyle = 'rgba(10,10,12,0.14)';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // Pixel Shield-V stamp top center
+  ctx.fillStyle = '#0A0A0C';
+  ctx.fillRect(136, 28, 48, 40);
+  ctx.fillStyle = '#F7F3EA';
+  ctx.fillRect(142, 34, 36, 28);
+  ctx.fillStyle = '#0A0A0C';
+  ctx.fillRect(148, 40, 6, 12);
+  ctx.fillRect(166, 40, 6, 12);
+  ctx.fillRect(154, 52, 12, 6);
+  ctx.fillStyle = '#DC2626';
+  ctx.fillRect(155, 38, 10, 8);
+
+  ctx.fillStyle = '#0A0A0C';
+  ctx.font = 'bold 20px "JetBrains Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.fillText('VNIAC v2.2.0', w / 2, 96);
+  ctx.font = 'bold 12px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#475569';
+  ctx.fillText('/vniac record REPORT', w / 2, 116);
+
+  // Dashed divider
+  const dash = (y: number) => {
+    ctx.strokeStyle = '#94A3B8';
+    ctx.setLineDash([6, 4]);
+    ctx.beginPath();
+    ctx.moveTo(22, y);
+    ctx.lineTo(w - 22, y);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  };
+
+  dash(134);
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 14px "JetBrains Mono", monospace';
+
+  const rows: [string, string, string][] = [
+    ['TARGET', 'xPvP_Pro', '#0A0A0C'],
+    ['SERVER', 'Paper 1.21.11+', '#0A0A0C'],
+    ['PING', '32ms (COMP)', '#065F46'],
+    ['TICK CTX', '64T RING', '#0A0A0C'],
+    ['AimA VL', '6  [SNAP]', '#DC2626'],
+    ['GCD LOCK', '0.0082 deg', '#0A0A0C'],
+    ['SPRT CONF', '99.4%', '#DC2626'],
+    ['VelocityA', 'AUTO-OFF', '#92400E'],
+    ['Zero-GC', 'OK (0 ALLOC)', '#065F46'],
+  ];
+
+  rows.forEach(([k, v, c], i) => {
+    const ry = 162 + i * 24;
+    ctx.fillStyle = '#64748B';
+    ctx.textAlign = 'left';
+    ctx.fillText(k, 24, ry);
+    ctx.fillStyle = c;
+    ctx.textAlign = 'right';
+    ctx.fillText(v, w - 24, ry);
+  });
+
+  dash(382);
+  ctx.fillStyle = '#065F46';
+  ctx.textAlign = 'center';
+  ctx.font = 'bold 16px "JetBrains Mono", monospace';
+  ctx.fillText('[ CSV SAVED ]', w / 2, 408);
+
+  // Retro barcode stripes
+  for (let x = 36; x < w - 36; x += 6) {
+    const bw = (x * 7) % 5 === 0 ? 4 : 2;
+    ctx.fillStyle = '#0A0A0C';
+    ctx.fillRect(x, 422, bw, 32);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  tex.needsUpdate = true;
+  return tex;
+}
+
 export function getSharedTexturePack(): SharedTexturePack {
   if (cachedPack) return cachedPack;
 
@@ -565,6 +766,8 @@ export function getSharedTexturePack(): SharedTexturePack {
   const blackstone = buildBlackstonePbr();
   const netherite = buildNetheritePbr();
   const copper = buildCopperPbr();
+  const emerald = buildEmeraldPbr();
+  const sandstone = buildSandstonePbr();
   const knurlBump = buildKnurlTexture();
   const pcb = buildPcbMaps();
   const backplane = buildBackplaneMaps();
@@ -575,6 +778,8 @@ export function getSharedTexturePack(): SharedTexturePack {
     blackstone,
     netherite,
     copper,
+    emerald,
+    sandstone,
     knurlBump,
     pcbMap: pcb.map,
     pcbBump: pcb.bump,
@@ -582,7 +787,7 @@ export function getSharedTexturePack(): SharedTexturePack {
     backplaneEmissive: backplane.emissive,
     rearPlaqueMap,
     dispose: () => {
-      [obsidian, blackstone, netherite, copper].forEach((set) => {
+      [obsidian, blackstone, netherite, copper, emerald, sandstone].forEach((set) => {
         set.map.dispose();
         set.bumpMap.dispose();
         set.roughnessMap.dispose();

@@ -2,17 +2,22 @@ import { useEffect, useState } from 'react';
 
 /**
  * Tracks whether a section is near or inside the viewport so offscreen 3D WebGL
- * canvases pause their render loop and free GPU/main-thread time for the active chapter.
+ * canvases can lazy-mount and teardown safely (preventing mobile WebGL context limits
+ * and keeping only the active hardware scene consuming GPU cycles).
  */
 export function useSectionVisible(
   ref: React.RefObject<HTMLElement | null>,
-  rootMargin = '160px 0px'
+  rootMargin = '240px 0px',
+  initialVisible = false
 ): boolean {
-  const [visible, setVisible] = useState(true);
+  const [visible, setVisible] = useState(initialVisible);
 
   useEffect(() => {
     const el = ref.current;
-    if (!el || typeof IntersectionObserver === 'undefined') return;
+    if (!el || typeof IntersectionObserver === 'undefined') {
+      setVisible(true);
+      return;
+    }
     const observer = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {

@@ -17,7 +17,18 @@ import {
 } from './ProceduralMaterials';
 import { SCREEN_H, SCREEN_W, drawSentinelScreen } from './PixelScreenRenderer';
 
-const SentinelModel: React.FC = () => {
+interface SentinelBlock3DProps {
+  active?: boolean;
+  locked?: boolean;
+  flagCount?: number;
+  onScanPress?: () => void;
+}
+
+const SentinelModel: React.FC<{
+  locked: boolean;
+  flagCount: number;
+  onScanPress?: () => void;
+}> = ({ locked, flagCount, onScanPress }) => {
   const unitRef = useRef<THREE.Group>(null);
   const lastDrawRef = useRef(0);
   const [pulseCount, setPulseCount] = useState(0);
@@ -29,7 +40,7 @@ const SentinelModel: React.FC = () => {
     canvas.width = SCREEN_W;
     canvas.height = SCREEN_H;
     const ctx = canvas.getContext('2d')!;
-    drawSentinelScreen(ctx, 0, 0, 0);
+    drawSentinelScreen(ctx, 0, 0, 0, false, 0);
     const tex = new THREE.CanvasTexture(canvas);
     tex.minFilter = THREE.NearestFilter;
     tex.magFilter = THREE.NearestFilter;
@@ -82,6 +93,11 @@ const SentinelModel: React.FC = () => {
   );
 
   useEffect(() => {
+    drawSentinelScreen(oled.ctx, performance.now() / 1000, 0, 0, locked, flagCount);
+    oled.tex.needsUpdate = true;
+  }, [locked, flagCount, oled]);
+
+  useEffect(() => {
     return () => {
       oled.tex.dispose();
       decalTex.dispose();
@@ -92,7 +108,7 @@ const SentinelModel: React.FC = () => {
     const t = state.clock.elapsedTime;
     if (t - lastDrawRef.current > 0.033) {
       lastDrawRef.current = t;
-      drawSentinelScreen(oled.ctx, t, state.pointer.x, state.pointer.y);
+      drawSentinelScreen(oled.ctx, t, state.pointer.x, state.pointer.y, locked, flagCount);
       oled.tex.needsUpdate = true;
     }
 
@@ -102,7 +118,7 @@ const SentinelModel: React.FC = () => {
       const targetRotY = -0.28 + state.pointer.x * 0.24;
       const targetRotX = 0.05 - state.pointer.y * 0.14;
       const targetY =
-        (isMobile ? 0.52 : 0.14) + Math.sin(t * 1.15) * 0.032;
+        (isMobile ? 0.72 : 0.14) + Math.sin(t * 1.15) * 0.032;
       unitRef.current.rotation.y = THREE.MathUtils.damp(
         unitRef.current.rotation.y,
         targetRotY,
@@ -130,7 +146,7 @@ const SentinelModel: React.FC = () => {
     }
   });
 
-  const responsiveScale = size.width < 640 ? 0.42 : size.width < 1024 ? 0.78 : 0.94;
+  const responsiveScale = size.width < 640 ? 0.38 : size.width < 1024 ? 0.78 : 0.94;
 
   return (
     <group ref={unitRef} scale={responsiveScale}>
@@ -284,7 +300,11 @@ const SentinelModel: React.FC = () => {
         width={0.38}
         height={0.34}
         color="#DC2626"
-        onPress={() => setPulseCount((c) => c + 1)}
+        legend="SCAN"
+        onPress={() => {
+          setPulseCount((c) => c + 1);
+          onScanPress?.();
+        }}
       />
       <TactileKeycap
         position={[0.46, -0.76, 0.422]}
@@ -300,16 +320,19 @@ const SentinelModel: React.FC = () => {
         position={[0, -1.19, 0.415]}
         width={0.84}
         height={0.28}
-        text="0 GC"
-        color="#F5F0E6"
+        text={locked ? `F-${String(flagCount).padStart(2, '0')}` : '0 GC'}
+        color={locked ? '#EF4444' : '#F5F0E6'}
         accentBar
       />
     </group>
   );
 };
 
-export const SentinelBlock3D: React.FC<{ active?: boolean }> = ({
+export const SentinelBlock3D: React.FC<SentinelBlock3DProps> = ({
   active = true,
+  locked = false,
+  flagCount = 0,
+  onScanPress,
 }) => {
   return (
     <Canvas
@@ -327,7 +350,7 @@ export const SentinelBlock3D: React.FC<{ active?: boolean }> = ({
       className="w-full h-full"
     >
       <StudioRig tint="crimson" />
-      <SentinelModel />
+      <SentinelModel locked={locked} flagCount={flagCount} onScanPress={onScanPress} />
       <ContactShadows
         frames={1}
         position={[0.35, -1.9, 0]}

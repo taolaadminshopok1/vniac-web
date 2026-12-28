@@ -10,15 +10,24 @@ import {
   isWebGLAvailable,
 } from './WebGLFallback';
 import { NATIVE_STEPS, OS_TARGETS, RELEASES_URL } from '../data/vniacData';
+import { playKeyThock, playToggleSnap } from '../utils/soundEngine';
 import type { SpecsTab } from './SpecsModal';
 
 interface ChapterNativeProps {
   onOpenSpecs: (tab: SpecsTab) => void;
 }
 
+const NATIVE_SUBTABS = [
+  { label: 'Tổng Quan', step: 0 },
+  { label: 'SPRT 1X–4X', step: 1 },
+  { label: '3-OS 80KB', step: 2 },
+  { label: 'Layer 7 OBF', step: 3 },
+  { label: '/vniac doctor', step: 4 },
+];
+
 export const ChapterNative: React.FC<ChapterNativeProps> = ({ onOpenSpecs }) => {
   const sectionRef = useRef<HTMLElement>(null);
-  const isVisible = useSectionVisible(sectionRef);
+  const isVisible = useSectionVisible(sectionRef, '260px 0px', false);
   const lockUntilRef = useRef(0);
   const [activeStep, setActiveStep] = useState(0);
   const webglOk = useMemo(() => isWebGLAvailable(), []);
@@ -42,6 +51,7 @@ export const ChapterNative: React.FC<ChapterNativeProps> = ({ onOpenSpecs }) => 
   }, []);
 
   const handleSelectStep = (idx: number) => {
+    playToggleSnap();
     setActiveStep(idx);
     const el = sectionRef.current;
     if (!el) return;
@@ -68,7 +78,6 @@ export const ChapterNative: React.FC<ChapterNativeProps> = ({ onOpenSpecs }) => 
       <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-between">
         <div className="absolute inset-0 studio-grain z-[1]" />
 
-        {/* Giant condensed backdrop wordmark */}
         <div
           className="absolute inset-x-0 top-[28%] md:top-1/2 -translate-y-[58%] flex items-center justify-center overflow-hidden z-[2]"
           aria-hidden="true"
@@ -78,12 +87,11 @@ export const ChapterNative: React.FC<ChapterNativeProps> = ({ onOpenSpecs }) => 
           </span>
         </div>
 
-        {/* Diagonal gobo shadow */}
         <div className="absolute inset-0 gobo-shadow mix-blend-multiply opacity-90 z-[3]" />
 
-        {/* 5-Layer Exploded Rust Core 3D Canvas */}
+        {/* Lazy-mounted 5-Layer Exploded Rust Core 3D Canvas */}
         <div className="absolute inset-0 z-[5]">
-          {webglOk ? (
+          {webglOk && isVisible ? (
             <WebGLErrorBoundary
               fallback={
                 <WebGLFallback
@@ -116,7 +124,6 @@ export const ChapterNative: React.FC<ChapterNativeProps> = ({ onOpenSpecs }) => 
           }}
         />
 
-        {/* Top compact chapter marker */}
         <div className="relative z-10 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 pt-20 flex items-center justify-between pointer-events-none">
           <div className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#F5F0E6]/68">
             03 / 5-LAYER EXPLODED RUST/JNI CORE
@@ -126,9 +133,8 @@ export const ChapterNative: React.FC<ChapterNativeProps> = ({ onOpenSpecs }) => 
           </div>
         </div>
 
-        {/* Bottom HUD */}
-        <div className="relative z-20 isolate max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 pb-6 sm:pb-8 space-y-4">
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        <div className="relative z-20 isolate max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 pb-4 sm:pb-6 space-y-3">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
             <AnimatePresence mode="wait">
               <motion.div
                 key={current.id}
@@ -143,71 +149,26 @@ export const ChapterNative: React.FC<ChapterNativeProps> = ({ onOpenSpecs }) => 
                   <span className="text-[#F5F0E6]/35">/</span>
                   <span className="text-[#F5F0E6]">{current.code}</span>
                 </div>
-                <h2 className="mt-1.5 text-xl sm:text-2xl lg:text-[28px] font-bold tracking-[-0.02em] text-[#F5F0E6]">
+                <h2 className="mt-1 text-xl sm:text-2xl lg:text-[26px] font-bold tracking-[-0.02em] text-[#F5F0E6]">
                   {current.title}
                 </h2>
-                <p className="mt-1.5 text-xs sm:text-sm text-[#F5F0E6]/76 leading-relaxed">
+                <p className="mt-1 text-xs sm:text-sm text-[#F5F0E6]/76 leading-relaxed">
                   {current.summary}
                 </p>
               </motion.div>
             </AnimatePresence>
 
-            {/* 5 Interactive Dashes */}
-            <div
-              className="flex items-center gap-2"
-              role="tablist"
-              aria-label="Native core architecture steps"
-            >
-              {NATIVE_STEPS.map((s, idx) => {
-                const isActive = idx === activeStep;
-                return (
-                  <button
-                    key={s.id}
-                    type="button"
-                    role="tab"
-                    aria-selected={isActive}
-                    aria-label={`Chọn lớp kiến trúc ${idx + 1}: ${s.code}`}
-                    onClick={() => handleSelectStep(idx)}
-                    className="group py-2 px-0.5 focus:outline-none"
-                  >
-                    <span
-                      className={`block h-[3px] transition-all duration-300 rounded-full ${
-                        isActive
-                          ? 'w-12 bg-[#60A5FA]'
-                          : 'w-7 bg-[#F5F0E6]/30 group-hover:bg-[#F5F0E6]/70'
-                      }`}
-                    />
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Bottom Bar */}
-          <div className="pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-              <div>
-                <div className="text-xs sm:text-sm font-semibold text-[#F5F0E6]">
-                  VNIAC v2.2.0 Native
-                </div>
-                <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#93C5FD]/85">
-                  {OS_TARGETS}
-                </div>
-              </div>
-              <DotMatrixText
-                text="80 KB"
-                dotSize={3.6}
-                gap={1.4}
-                color="#F5F0E6"
-                dimColor="rgba(245,240,230,0.08)"
-              />
-            </div>
-
-            <div className="flex items-center gap-2.5 sm:gap-3">
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-[0.14em] text-[#93C5FD]/85">
+                {OS_TARGETS}
+              </span>
               <button
                 type="button"
-                onClick={() => onOpenSpecs('native')}
-                className="pill-ghost rounded-full px-4 py-2 text-xs font-medium"
+                onClick={() => {
+                  playKeyThock();
+                  onOpenSpecs('native');
+                }}
+                className="pill-ghost rounded-full px-3.5 py-1.5 text-[11px] font-medium"
               >
                 Xem Thông Số
               </button>
@@ -215,12 +176,56 @@ export const ChapterNative: React.FC<ChapterNativeProps> = ({ onOpenSpecs }) => 
                 href={RELEASES_URL}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="pill-cream rounded-full px-4 sm:px-5 py-2 text-xs font-semibold inline-flex items-center gap-1"
+                onClick={() => playKeyThock()}
+                className="pill-cream rounded-full px-4 py-1.5 text-[11px] font-semibold inline-flex items-center gap-1"
               >
                 <span>Tải Trên GitHub</span>
                 <ArrowUpRight className="w-3.5 h-3.5" />
               </a>
+              <div className="hidden sm:block">
+                <DotMatrixText
+                  text="80 KB"
+                  dotSize={3.2}
+                  gap={1.2}
+                  color="#F5F0E6"
+                  dimColor="rgba(245,240,230,0.08)"
+                />
+              </div>
             </div>
+          </div>
+
+          {/* Horizontal scrollable bottom sub-tab bar with crisp active top progress line */}
+          <div
+            className="border-t border-white/15 flex items-center gap-1 sm:gap-2 overflow-x-auto pb-1 no-scrollbar"
+            role="tablist"
+            aria-label="Native core architecture sub-tabs"
+          >
+            {NATIVE_SUBTABS.map((tab) => {
+              const showLine = activeStep === tab.step;
+              return (
+                <button
+                  key={tab.label}
+                  type="button"
+                  role="tab"
+                  aria-selected={showLine}
+                  onClick={() => handleSelectStep(tab.step)}
+                  className={`relative shrink-0 pt-3 pb-2 px-3 sm:px-4 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.14em] transition-colors whitespace-nowrap ${
+                    showLine
+                      ? 'text-[#F5F0E6] font-semibold'
+                      : 'text-[#F5F0E6]/48 hover:text-[#F5F0E6]/85'
+                  }`}
+                >
+                  {showLine && (
+                    <motion.span
+                      layoutId="native-subtab-line"
+                      className="absolute top-0 inset-x-1 h-[2.5px] bg-[#60A5FA]"
+                      transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                    />
+                  )}
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>

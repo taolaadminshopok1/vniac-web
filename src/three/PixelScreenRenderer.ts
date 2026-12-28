@@ -203,13 +203,15 @@ export function drawSentinelScreen(
   ctx: CanvasRenderingContext2D,
   t: number,
   px: number,
-  py: number
+  py: number,
+  locked = false,
+  flagCount = 0
 ) {
-  ctx.fillStyle = '#0B0407';
+  ctx.fillStyle = locked ? '#1F0508' : '#0B0407';
   ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
 
   // Subtle dark obsidian tile grid
-  ctx.fillStyle = 'rgba(220,38,38,0.09)';
+  ctx.fillStyle = locked ? 'rgba(239,68,68,0.2)' : 'rgba(220,38,38,0.09)';
   for (let x = 16; x < SCREEN_W; x += 16) ctx.fillRect(x, 18, 1, SCREEN_H - 42);
   for (let y = 18; y < SCREEN_H - 24; y += 16) ctx.fillRect(0, y, SCREEN_W, 1);
 
@@ -219,69 +221,94 @@ export function drawSentinelScreen(
   const ly = Math.max(-11, Math.min(11, -py * 14));
 
   // Sweeping redstone radar beam
-  const scanX = Math.floor(((t * 82) % (SCREEN_W - 20)) + 10);
-  ctx.fillStyle = 'rgba(220,38,38,0.16)';
+  const scanX = Math.floor(((t * (locked ? 210 : 82)) % (SCREEN_W - 20)) + 10);
+  ctx.fillStyle = locked ? 'rgba(239,68,68,0.28)' : 'rgba(220,38,38,0.16)';
   ctx.fillRect(scanX - 16, 19, 16, SCREEN_H - 44);
   ctx.fillStyle = '#EF4444';
   ctx.fillRect(scanX, 19, 2, SCREEN_H - 44);
 
   // Stepped pixel Observer/Sentinel face housing
-  ctx.fillStyle = '#1C1424';
+  ctx.fillStyle = locked ? '#2A0810' : '#1C1424';
   ctx.fillRect(cx - 88, cy - 42, 176, 84);
-  ctx.strokeStyle = '#5B4D7A';
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = locked ? '#EF4444' : '#5B4D7A';
+  ctx.lineWidth = locked ? 3 : 2;
   ctx.strokeRect(cx - 88, cy - 42, 176, 84);
 
   // Corner redstone rune ticks
-  ctx.fillStyle = '#DC2626';
+  ctx.fillStyle = locked ? '#FFF5E6' : '#DC2626';
   ctx.fillRect(cx - 84, cy - 38, 8, 8);
   ctx.fillRect(cx + 76, cy - 38, 8, 8);
   ctx.fillRect(cx - 84, cy + 30, 8, 8);
   ctx.fillRect(cx + 76, cy + 30, 8, 8);
 
-  // Twin awakened Sentinel eyes tracking mouse cursor
-  const blink = Math.sin(t * 0.85) > 0.975;
+  // Twin awakened Sentinel eyes tracking mouse cursor (or locked crosshair targets!)
+  const blink = !locked && Math.sin(t * 0.85) > 0.975;
   [-44, 44].forEach((offset) => {
-    const ex = Math.round(cx + offset + lx * 0.25);
-    const ey = Math.round(cy - 6 + ly * 0.2);
+    const ex = Math.round(cx + offset + lx * (locked ? 0.08 : 0.25));
+    const ey = Math.round(cy - 6 + ly * (locked ? 0.08 : 0.2));
     ctx.fillStyle = '#3B080C';
     ctx.fillRect(ex - 26, ey - 14, 52, 28);
     if (!blink) {
-      ctx.fillStyle = '#DC2626';
+      ctx.fillStyle = locked ? '#FF1F1F' : '#DC2626';
       ctx.fillRect(ex - 22, ey - 10, 44, 20);
-      ctx.fillStyle = '#F87171';
-      ctx.fillRect(ex - 18, ey - 6, 36, 12);
-      const pxPos = Math.round(ex + lx * 0.55);
-      const pyPos = Math.round(ey + ly * 0.35);
-      ctx.fillStyle = '#FFF5E6';
-      ctx.fillRect(pxPos - 5, pyPos - 5, 10, 10);
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillRect(pxPos - 2, pyPos - 2, 4, 4);
+      if (locked) {
+        // Crosshair lock-on target rings inside eyes
+        ctx.strokeStyle = '#FFF5E6';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(ex - 12, ey - 8, 24, 16);
+        ctx.fillStyle = '#FFF5E6';
+        ctx.fillRect(ex - 18, ey - 1, 36, 2);
+        ctx.fillRect(ex - 1, ey - 12, 2, 24);
+      } else {
+        ctx.fillStyle = '#F87171';
+        ctx.fillRect(ex - 18, ey - 6, 36, 12);
+        const pxPos = Math.round(ex + lx * 0.55);
+        const pyPos = Math.round(ey + ly * 0.35);
+        ctx.fillStyle = '#FFF5E6';
+        ctx.fillRect(pxPos - 5, pyPos - 5, 10, 10);
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(pxPos - 2, pyPos - 2, 4, 4);
+      }
     } else {
       ctx.fillStyle = '#EF4444';
       ctx.fillRect(ex - 22, ey - 2, 44, 4);
     }
   });
 
-  // Mini pixel Shield-V emblem center lower
-  ctx.fillStyle = '#F5F0E6';
-  ctx.fillRect(cx - 8, cy + 16, 4, 10);
-  ctx.fillRect(cx + 4, cy + 16, 4, 10);
-  ctx.fillRect(cx - 5, cy + 24, 10, 4);
-  ctx.fillRect(cx - 2, cy + 28, 4, 4);
-  ctx.fillStyle = '#DC2626';
-  ctx.fillRect(cx - 3, cy + 16, 6, 6);
+  if (locked) {
+    ctx.fillStyle = '#DC2626';
+    ctx.fillRect(cx - 56, cy + 16, 112, 18);
+    ctx.fillStyle = '#FFF5E6';
+    ctx.font = 'bold 10px "JetBrains Mono", monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`FLAGGED #${String(flagCount).padStart(2, '0')}`, cx, cy + 25);
+  } else {
+    // Mini pixel Shield-V emblem center lower
+    ctx.fillStyle = '#F5F0E6';
+    ctx.fillRect(cx - 8, cy + 16, 4, 10);
+    ctx.fillRect(cx + 4, cy + 16, 4, 10);
+    ctx.fillRect(cx - 5, cy + 24, 10, 4);
+    ctx.fillRect(cx - 2, cy + 28, 4, 4);
+    ctx.fillStyle = '#DC2626';
+    ctx.fillRect(cx - 3, cy + 16, 6, 6);
+  }
 
   // Tracking crosshair reticle
   const tx = Math.round(cx + lx * 1.45);
   const ty = Math.round(cy + ly * 1.0);
-  ctx.fillStyle = 'rgba(245,240,230,0.9)';
+  ctx.fillStyle = locked ? '#EF4444' : 'rgba(245,240,230,0.9)';
   ctx.fillRect(tx - 12, ty, 7, 2);
   ctx.fillRect(tx + 5, ty, 7, 2);
   ctx.fillRect(tx, ty - 12, 2, 7);
   ctx.fillRect(tx, ty + 5, 2, 7);
 
-  drawMcChrome(ctx, '#DC2626', 'SENTINEL // OBSERVER-01', 'LOCK: 0 GC', 4);
+  drawMcChrome(
+    ctx,
+    '#DC2626',
+    'SENTINEL // OBSERVER-01',
+    locked ? `FLAG #${String(flagCount).padStart(2, '0')}` : 'LOCK: 0 GC',
+    4
+  );
 }
 
 /** Chapter 2 OLED: 5 crisp authentic Minecraft pixel-art combat visualizations */
@@ -672,3 +699,146 @@ export function drawNativeScreen(
     drawMcChrome(ctx, '#22C55E', 'MINECRAFT CONSOLE // DOCTOR', 'OK', 6);
   }
 }
+
+/** Chapter 4 OLED: Emerald Thermal Receipt Printer live telemetry screen */
+export function drawPrinterScreen(
+  ctx: CanvasRenderingContext2D,
+  t: number,
+  printing: boolean,
+  progress: number
+) {
+  ctx.fillStyle = '#031712';
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+
+  // Subtle emerald pixel matrix background
+  ctx.fillStyle = 'rgba(16,185,129,0.09)';
+  for (let x = 16; x < SCREEN_W; x += 16) ctx.fillRect(x, 18, 1, SCREEN_H - 42);
+  for (let y = 18; y < SCREEN_H - 24; y += 16) ctx.fillRect(0, y, SCREEN_W, 1);
+
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 11px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#A7F3D0';
+  ctx.fillText('TARGET: xPvP_Pro', 16, 36);
+  ctx.fillStyle = '#34D399';
+  ctx.textAlign = 'right';
+  ctx.fillText('PING: 32ms', SCREEN_W - 16, 36);
+
+  ctx.textAlign = 'left';
+  ctx.fillStyle = printing ? '#FBBF24' : '#6EE7B7';
+  ctx.font = 'bold 12px "JetBrains Mono", monospace';
+  const dots = '.'.repeat((Math.floor(t * 4) % 3) + 1);
+  ctx.fillText(printing ? `PRINTING RECEIPT${dots}` : `RECORDING${dots}`, 16, 62);
+
+  // Progress bar frame
+  const bx = 16;
+  const by = 80;
+  const bw = SCREEN_W - 32;
+  ctx.fillStyle = '#062C22';
+  ctx.fillRect(bx, by, bw, 22);
+  ctx.strokeStyle = '#10B981';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(bx, by, bw, 22);
+  const fillPct = printing ? Math.min(1, progress) : 0.45 + Math.sin(t * 1.4) * 0.35;
+  ctx.fillStyle = printing ? '#F5F0E6' : '#10B981';
+  ctx.fillRect(bx + 3, by + 3, Math.round((bw - 6) * fillPct), 16);
+
+  // Lower live summary pills
+  ctx.font = 'bold 9px "JetBrains Mono", monospace';
+  ctx.fillStyle = '#F5F0E6';
+  ctx.fillText('AimA VL: 6', 16, 122);
+  ctx.fillStyle = '#F87171';
+  ctx.fillText('SPRT: 99.4%', 110, 122);
+  ctx.fillStyle = '#34D399';
+  ctx.textAlign = 'right';
+  ctx.fillText(printing ? 'CSV SAVED' : 'BUFFER 64T', SCREEN_W - 16, 122);
+
+  drawMcChrome(ctx, '#10B981', 'TELEMETRY // RECORDER', printing ? 'PRINT' : 'READY', 3);
+}
+
+/** Chapter 5 OLED: Dev API Microcomputer switching between Java 21 API and Rust #![no_std] cartridges */
+export function drawDevConsoleScreen(
+  ctx: CanvasRenderingContext2D,
+  t: number,
+  cartridge: 'java' | 'rust',
+  snippetIdx: number
+) {
+  ctx.fillStyle = cartridge === 'java' ? '#0C0A12' : '#081224';
+  ctx.fillRect(0, 0, SCREEN_W, SCREEN_H);
+
+  ctx.textAlign = 'left';
+  ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
+
+  if (cartridge === 'java') {
+    const snippets: string[][] = [
+      [
+        '@EventHandler',
+        'public void onFlag(VniacFlagEvent e) {',
+        '  var chk = e.getCheck(); // AimA',
+        '  if (e.getSprtProb() > 0.99) {',
+        '    discord.alert(e.getPlayer(), chk);',
+        '  }',
+        '}',
+      ],
+      [
+        '// VelocityA Coexistence Hook',
+        'VniacAPI api = Vniac.getAPI();',
+        'api.getCoexistence().detect();',
+        '// GrimAC -> VelocityA AUTO-OFF',
+        'api.reloadAsync(); // Zero-Lag',
+        'HEX: 0x0A 0x2F 0x18 0x7E [PKT]',
+      ],
+    ];
+    const lines = snippets[snippetIdx % snippets.length];
+    lines.forEach((line, i) => {
+      ctx.fillStyle = line.startsWith('//')
+        ? '#94A3B8'
+        : line.includes('Vniac')
+          ? '#FBBF24'
+          : '#F5F0E6';
+      ctx.fillText(line, 12, 32 + i * 16);
+    });
+    // Mini hex monitor bar
+    const pulse = Math.floor(t * 8) % 10;
+    for (let i = 0; i < 10; i++) {
+      ctx.fillStyle = i === pulse ? '#DC2626' : '#334155';
+      ctx.fillRect(12 + i * 29, 134, 24, 6);
+    }
+    drawMcChrome(ctx, '#F59E0B', 'CART-1 // JAVA 21 vn.vniac.api', 'OK', 0);
+  } else {
+    const snippets: string[][] = [
+      [
+        '#[no_std] // 80.2 KB Native Binary',
+        'pub extern "C" fn register_natives(',
+        '  env: JNIEnv) -> jint {',
+        '  // RegisterNatives ONLY (L7 OBF)',
+        '  sprt::update_llr(delta_yaw, gcd)',
+        '}',
+        'PARITY: 0 GC  |  3-OS IN 1 JAR',
+      ],
+      [
+        '// Bridge Flow: PacketEvents -> JNI',
+        '[JAVA 21]  --> 64T RingBuf -->',
+        '[RUST CORE]    SPRT LLR Engine',
+        '  linux-x64.so   : 27.4 KB',
+        '  linux-arm64.so : 26.1 KB',
+        '  windows-x64.dll: 26.7 KB',
+      ],
+    ];
+    const lines = snippets[snippetIdx % snippets.length];
+    lines.forEach((line, i) => {
+      ctx.fillStyle = line.startsWith('//')
+        ? '#93C5FD'
+        : line.includes('no_std') || line.includes('RUST')
+          ? '#FB923C'
+          : '#E2E8F0';
+      ctx.fillText(line, 12, 32 + i * 16);
+    });
+    const pulse = Math.floor(t * 10) % 10;
+    for (let i = 0; i < 10; i++) {
+      ctx.fillStyle = i === pulse ? '#38BDF8' : '#1E3A8A';
+      ctx.fillRect(12 + i * 29, 134, 24, 6);
+    }
+    drawMcChrome(ctx, '#38BDF8', 'CART-2 // RUST #![no_std] JNI', '80.2KB', 1);
+  }
+}
+

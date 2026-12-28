@@ -2,7 +2,7 @@ import React from 'react';
 import { Environment, Lightformer } from '@react-three/drei';
 
 interface StudioRigProps {
-  tint?: 'crimson' | 'slate' | 'cobalt';
+  tint?: 'crimson' | 'slate' | 'cobalt' | 'emerald' | 'sandstone';
 }
 
 /**
@@ -12,9 +12,25 @@ interface StudioRigProps {
  */
 export const StudioRig: React.FC<StudioRigProps> = ({ tint = 'crimson' }) => {
   const accentRim =
-    tint === 'cobalt' ? '#93C5FD' : tint === 'crimson' ? '#F87171' : '#E2E8F0';
+    tint === 'cobalt'
+      ? '#93C5FD'
+      : tint === 'emerald'
+        ? '#34D399'
+        : tint === 'sandstone'
+          ? '#FDBA74'
+          : tint === 'crimson'
+            ? '#F87171'
+            : '#E2E8F0';
   const bounceColor =
-    tint === 'cobalt' ? '#1E3A8A' : tint === 'crimson' ? '#7F1D1D' : '#334155';
+    tint === 'cobalt'
+      ? '#1E3A8A'
+      : tint === 'emerald'
+        ? '#064E3B'
+        : tint === 'sandstone'
+          ? '#7C2D12'
+          : tint === 'crimson'
+            ? '#7F1D1D'
+            : '#334155';
 
   return (
     <>

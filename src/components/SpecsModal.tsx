@@ -11,7 +11,7 @@ import {
   SAMPLE_CONFIG_YAML,
 } from '../data/vniacData';
 
-export type SpecsTab = 'checks' | 'native' | 'commands' | 'coexistence';
+export type SpecsTab = 'checks' | 'native' | 'commands' | 'coexistence' | 'csv';
 
 interface SpecsModalProps {
   open: boolean;
@@ -19,11 +19,20 @@ interface SpecsModalProps {
   onClose: () => void;
 }
 
+const SAMPLE_CSV_LOG = `tick,player,check,vl,delta_yaw,delta_pitch,gcd_err,ping_ms,sprt_prob,flag
+1041,xPvP_Pro,AimA,1,4.82,1.15,0.0082,32,0.74,false
+1042,xPvP_Pro,AimA,2,18.90,4.20,0.0001,32,0.88,false
+1043,xPvP_Pro,AimA,4,0.01,0.00,0.0000,32,0.96,true
+1044,xPvP_Pro,AimA,6,14.20,3.85,0.0001,32,0.994,true
+1045,xPvP_Pro,VelocityA,0,0.00,0.00,0.0000,32,0.00,auto-off-grimac
+1046,CrystalKing_VN,CrystalAuraA,4,2.14,0.92,0.0064,41,0.978,true`;
+
 const TABS: { id: SpecsTab; label: string }[] = [
   { id: 'checks', label: 'Combat Checks' },
   { id: 'native', label: 'Native Core' },
   { id: 'commands', label: 'Commands & Config' },
   { id: 'coexistence', label: 'Coexistence & API' },
+  { id: 'csv', label: 'Sample CSV' },
 ];
 
 export const SpecsModal: React.FC<SpecsModalProps> = ({
@@ -255,6 +264,34 @@ export const SpecsModal: React.FC<SpecsModalProps> = ({
                       Tích hợp trực tiếp với Discord alert, staff HUD hoặc hệ thống punishment riêng của cụm máy chủ Paper / Purpur / Folia thông qua gói <code className="font-mono text-xs text-[#F5F0E6]">vn.vniac.api</code>.
                     </p>
                   </div>
+                </div>
+              )}
+
+              {tab === 'csv' && (
+                <div className="rounded-xl border border-white/10 bg-[#06070A] overflow-hidden">
+                  <div className="px-4 py-2.5 border-b border-white/10 flex items-center justify-between">
+                    <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-emerald-400">
+                      /vniac record xPvP_Pro — sample.csv
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => copyText('csv', SAMPLE_CSV_LOG)}
+                      className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-[#F5F0E6]/70 hover:text-[#F5F0E6]"
+                    >
+                      {copiedKey === 'csv' ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-400" /> Copied
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" /> Copy
+                        </>
+                      )}
+                    </button>
+                  </div>
+                  <pre className="p-4 font-mono text-xs leading-relaxed text-emerald-200/90 overflow-x-auto">
+                    {SAMPLE_CSV_LOG}
+                  </pre>
                 </div>
               )}
             </div>

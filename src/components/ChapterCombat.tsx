@@ -10,15 +10,25 @@ import {
   isWebGLAvailable,
 } from './WebGLFallback';
 import { COMBAT_STEPS, RELEASES_URL } from '../data/vniacData';
+import { playKeyThock, playToggleSnap } from '../utils/soundEngine';
 import type { SpecsTab } from './SpecsModal';
 
 interface ChapterCombatProps {
   onOpenSpecs: (tab: SpecsTab) => void;
 }
 
+const COMBAT_SUBTABS = [
+  { label: 'Tổng Quan', step: 0 },
+  { label: 'AimA–D', step: 0 },
+  { label: 'CrystalAuraA', step: 1 },
+  { label: 'MaceSwapA', step: 2 },
+  { label: 'Reach & Click', step: 3 },
+  { label: 'AutoClicker / Totem', step: 4 },
+];
+
 export const ChapterCombat: React.FC<ChapterCombatProps> = ({ onOpenSpecs }) => {
   const sectionRef = useRef<HTMLElement>(null);
-  const isVisible = useSectionVisible(sectionRef);
+  const isVisible = useSectionVisible(sectionRef, '260px 0px', false);
   const lockUntilRef = useRef(0);
   const [activeStep, setActiveStep] = useState(0);
   const [recordToast, setRecordToast] = useState(false);
@@ -43,6 +53,7 @@ export const ChapterCombat: React.FC<ChapterCombatProps> = ({ onOpenSpecs }) => 
   }, []);
 
   const handleSelectStep = (idx: number) => {
+    playToggleSnap();
     setActiveStep(idx);
     const el = sectionRef.current;
     if (!el) return;
@@ -55,6 +66,7 @@ export const ChapterCombat: React.FC<ChapterCombatProps> = ({ onOpenSpecs }) => 
   };
 
   const handleRecordPulse = () => {
+    playKeyThock();
     setRecordToast(true);
     setTimeout(() => setRecordToast(false), 2100);
   };
@@ -74,7 +86,6 @@ export const ChapterCombat: React.FC<ChapterCombatProps> = ({ onOpenSpecs }) => 
       <div className="sticky top-0 h-screen w-full overflow-hidden flex flex-col justify-between">
         <div className="absolute inset-0 studio-grain z-[1]" />
 
-        {/* Giant condensed backdrop wordmark */}
         <div
           className="absolute inset-x-0 top-[28%] md:top-1/2 -translate-y-[58%] flex items-center justify-center overflow-hidden z-[2]"
           aria-hidden="true"
@@ -84,12 +95,11 @@ export const ChapterCombat: React.FC<ChapterCombatProps> = ({ onOpenSpecs }) => 
           </span>
         </div>
 
-        {/* Diagonal gobo shadow */}
         <div className="absolute inset-0 gobo-shadow mix-blend-multiply opacity-85 z-[3]" />
 
-        {/* Interactive 3D Tactical Combat Deck */}
+        {/* Lazy-mounted 3D Tactical Combat Deck */}
         <div className="absolute inset-0 z-[5]">
-          {webglOk ? (
+          {webglOk && isVisible ? (
             <WebGLErrorBoundary
               fallback={
                 <WebGLFallback
@@ -142,10 +152,9 @@ export const ChapterCombat: React.FC<ChapterCombatProps> = ({ onOpenSpecs }) => 
           </AnimatePresence>
         </div>
 
-        {/* Bottom HUD: Step narrative + 5 horizontal dashes + bottom spec bar */}
-        <div className="relative z-20 isolate max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 pb-6 sm:pb-8 space-y-4">
-          {/* Active Step Card */}
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4">
+        {/* Bottom HUD + Sticky horizontal scrollable sub-tab bar */}
+        <div className="relative z-20 isolate max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-10 pb-4 sm:pb-6 space-y-3">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-3">
             <AnimatePresence mode="wait">
               <motion.div
                 key={current.id}
@@ -160,17 +169,16 @@ export const ChapterCombat: React.FC<ChapterCombatProps> = ({ onOpenSpecs }) => 
                   <span className="text-[#F5F0E6]/35">/</span>
                   <span className="text-[#F5F0E6]">{current.code}</span>
                 </div>
-                <h2 className="mt-1.5 text-xl sm:text-2xl lg:text-[28px] font-bold tracking-[-0.02em] text-[#F5F0E6]">
+                <h2 className="mt-1 text-xl sm:text-2xl lg:text-[26px] font-bold tracking-[-0.02em] text-[#F5F0E6]">
                   {current.title}
                 </h2>
-                <p className="mt-1.5 text-xs sm:text-sm text-[#F5F0E6]/76 leading-relaxed">
+                <p className="mt-1 text-xs sm:text-sm text-[#F5F0E6]/76 leading-relaxed">
                   {current.summary}
                 </p>
               </motion.div>
             </AnimatePresence>
 
-            {/* Telemetry chips & 5 clickable dashes */}
-            <div className="flex flex-col items-start lg:items-end gap-3">
+            <div className="flex flex-col items-start lg:items-end gap-2">
               <div className="hidden sm:flex flex-wrap gap-2">
                 {current.telemetry.map((tm) => (
                   <div
@@ -192,77 +200,76 @@ export const ChapterCombat: React.FC<ChapterCombatProps> = ({ onOpenSpecs }) => 
                   </div>
                 ))}
               </div>
-
-              {/* 5 Interactive Horizontal Dashes (`— — — — —`) */}
-              <div
-                className="flex items-center gap-2"
-                role="tablist"
-                aria-label="Combat detection checks"
-              >
-                {COMBAT_STEPS.map((s, idx) => {
-                  const isActive = idx === activeStep;
-                  return (
-                    <button
-                      key={s.id}
-                      type="button"
-                      role="tab"
-                      aria-selected={isActive}
-                      aria-label={`Chọn bước ${idx + 1}: ${s.code}`}
-                      onClick={() => handleSelectStep(idx)}
-                      className="group py-2 px-0.5 focus:outline-none"
-                    >
-                      <span
-                        className={`block h-[3px] transition-all duration-300 rounded-full ${
-                          isActive
-                            ? 'w-12 bg-[#DC2626]'
-                            : 'w-7 bg-[#F5F0E6]/30 group-hover:bg-[#F5F0E6]/70'
-                        }`}
-                      />
-                    </button>
-                  );
-                })}
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    playKeyThock();
+                    onOpenSpecs('checks');
+                  }}
+                  className="pill-ghost rounded-full px-3.5 py-1.5 text-[11px] font-medium"
+                >
+                  Xem Chi Tiết
+                </button>
+                <a
+                  href={RELEASES_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  onClick={() => playKeyThock()}
+                  className="pill-cream rounded-full px-4 py-1.5 text-[11px] font-semibold inline-flex items-center gap-1"
+                >
+                  <span>Tải v2.2.0</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </a>
+                <div className="hidden sm:block ml-2">
+                  <DotMatrixText
+                    text="12 CHECKS"
+                    dotSize={2.8}
+                    gap={1.1}
+                    color="#F5F0E6"
+                    dimColor="rgba(245,240,230,0.08)"
+                  />
+                </div>
               </div>
             </div>
           </div>
 
-          {/* Bottom Bar matching hardware product sheet */}
-          <div className="pt-4 border-t border-white/15 flex flex-wrap items-center justify-between gap-4">
-            <div className="flex flex-wrap items-center gap-4 sm:gap-6">
-              <div>
-                <div className="text-xs sm:text-sm font-semibold text-[#F5F0E6]">
-                  Combat Detection Suite
-                </div>
-                <div className="font-mono text-[10px] uppercase tracking-[0.16em] text-[#F5F0E6]/50">
-                  Bấm công tắc 3D hoặc cuộn để đổi check
-                </div>
-              </div>
-              <DotMatrixText
-                text="12 CHECKS"
-                dotSize={3.2}
-                gap={1.3}
-                color="#F5F0E6"
-                dimColor="rgba(245,240,230,0.08)"
-              />
-            </div>
-
-            <div className="flex items-center gap-2.5 sm:gap-3">
-              <button
-                type="button"
-                onClick={() => onOpenSpecs('checks')}
-                className="pill-ghost rounded-full px-4 py-2 text-xs font-medium"
-              >
-                Xem Chi Tiết
-              </button>
-              <a
-                href={RELEASES_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="pill-cream rounded-full px-4 sm:px-5 py-2 text-xs font-semibold inline-flex items-center gap-1"
-              >
-                <span>Tải v2.2.0</span>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-              </a>
-            </div>
+          {/* Horizontal scrollable bottom sub-tab bar with crisp top active progress line */}
+          <div
+            className="border-t border-white/15 flex items-center gap-1 sm:gap-2 overflow-x-auto pb-1 no-scrollbar"
+            role="tablist"
+            aria-label="Combat detection sub-tabs"
+          >
+            {COMBAT_SUBTABS.map((tab, i) => {
+              const isSelected =
+                (i === 0 && activeStep === 0 && false) ||
+                (i > 0 && activeStep === tab.step);
+              const showLine =
+                isSelected || (i === 1 && activeStep === 0);
+              return (
+                <button
+                  key={tab.label}
+                  type="button"
+                  role="tab"
+                  aria-selected={showLine}
+                  onClick={() => handleSelectStep(tab.step)}
+                  className={`relative shrink-0 pt-3 pb-2 px-3 sm:px-4 font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.14em] transition-colors whitespace-nowrap ${
+                    showLine
+                      ? 'text-[#F5F0E6] font-semibold'
+                      : 'text-[#F5F0E6]/48 hover:text-[#F5F0E6]/85'
+                  }`}
+                >
+                  {showLine && (
+                    <motion.span
+                      layoutId="combat-subtab-line"
+                      className="absolute top-0 inset-x-1 h-[2.5px] bg-[#DC2626]"
+                      transition={{ type: 'spring', stiffness: 450, damping: 32 }}
+                    />
+                  )}
+                  {tab.label}
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
