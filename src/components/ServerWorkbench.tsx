@@ -1,55 +1,87 @@
-import React, { useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useRef, useState } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import { Check, Copy } from 'lucide-react';
 import { SpotlightCard } from './SpotlightCard';
-import { SAMPLE_CONFIG_YAML } from '../data/vniacData';
+import { MaskedHeadline } from './MaskedHeadline';
 import { playTabSelect, playUiTick } from '../utils/soundEngine';
-import { EXPO_OUT, TACTILE_SPRING } from '../utils/motion';
+import { TACTILE_SPRING } from '../utils/motion';
 
-type WorkbenchTab = 'alerts' | 'doctor' | 'webhook' | 'config';
+type WorkbenchTab = 'alerts' | 'doctor' | 'record' | 'api';
 
 const TABS: { id: WorkbenchTab; label: string }[] = [
   { id: 'alerts', label: 'Staff Alerts' },
   { id: 'doctor', label: '/vniac doctor' },
-  { id: 'webhook', label: 'Discord Webhook' },
-  { id: 'config', label: 'config.yml' },
+  { id: 'record', label: '/vniac record' },
+  { id: 'api', label: 'Java 21 API' },
 ];
 
+const COPY_PAYLOAD: Record<WorkbenchTab, string> = {
+  alerts: `[VNIAC] xPvP_Pro failed AimA (VL: 6) • SPRT 99.4% • 32ms
+[VNIAC] CrystalKing_VN failed CrystalAuraA (VL: 4) • SPRT 97.8% • 41ms
+[VNIAC] MaceRunner failed MaceSwapA (VL: 3) • SPRT 96.2% • 28ms`,
+  doctor: `/vniac doctor
+[OK] Native Rust/JNI: LOADED (80.2 KB)
+[OK] OS: linux-x86_64 | Java 21+ | Paper 1.21.11
+[OK] PacketEvents: ACTIVE (64-tick Zero-GC ring)
+[OK] Security: RegisterNatives only • Layer 7 OBF verified
+[AUTO] GrimAC detected -> VelocityA Auto-OFF`,
+  record: `tick,player,check,dyaw,dpitch,gcd_err,sprt_llr,ping_ms
+1041,xPvP_Pro,AimA,14.82,-1.14,0.0082,3.41,32
+1042,xPvP_Pro,AimA,0.02,0.00,0.0001,4.18,32
+1043,xPvP_Pro,AimA,-14.79,1.12,0.0081,4.92,32
+# Saved: plugins/VNIAC/records/xPvP_Pro_20261228.csv`,
+  api: `import vn.vniac.api.event.VniacFlagEvent;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+
+public final class StaffBridge implements Listener {
+    @EventHandler
+    public void onFlag(VniacFlagEvent event) {
+        if (event.getSprtConfidence() < 0.96) return;
+        String msg = event.getPlayerName() + " failed "
+            + event.getCheckName() + " (VL: " + event.getVl() + ")";
+        discordWebhook.dispatch(msg, event.getPingMs());
+    }
+}`,
+};
+
 /**
- * Chapter 4: Architectural elevated Bento workbench with `layoutId` sliding tabs
- * and cursor-tracking specular highlights.
+ * Chapter 4 (LIVE WORKBENCH): Interactive server console with Staff Alerts,
+ * /vniac doctor, /vniac record CSV output, Java 21 API snippet, and live Copy button.
  */
 export const ServerWorkbench: React.FC = () => {
+  const sectionRef = useRef<HTMLElement>(null);
   const [tab, setTab] = useState<WorkbenchTab>('alerts');
   const [copied, setCopied] = useState(false);
 
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const gridY = useTransform(scrollYProgress, [0, 1], [16, -16]);
+
   const handleCopy = () => {
     playUiTick();
-    navigator.clipboard?.writeText(SAMPLE_CONFIG_YAML).catch(() => {});
+    navigator.clipboard?.writeText(COPY_PAYLOAD[tab]).catch(() => {});
     setCopied(true);
-    setTimeout(() => setCopied(false), 1600);
+    window.setTimeout(() => setCopied(false), 1600);
   };
 
   return (
     <section
       id="workbench"
-      className="relative scroll-mt-16 bg-[#09090B] text-[#FAFAFA] py-20 sm:py-28 border-b border-white/[0.08]"
+      ref={sectionRef}
+      className="relative scroll-mt-16 bg-[#09090B] text-[#FAFAFA] py-20 sm:py-24 border-b border-white/[0.08] overflow-x-clip"
     >
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.65, ease: EXPO_OUT }}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10"
-        >
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
           <div>
             <div className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#10B981]">
-              04 / LIVE SERVER WORKBENCH
+              04 / LIVE WORKBENCH
             </div>
-            <h2 className="mt-2 font-arch text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.035em]">
+            <MaskedHeadline className="mt-2 font-arch text-3xl sm:text-4xl lg:text-[44px] font-bold tracking-[-0.035em] leading-[1.08]">
               Thực Tế Ngay Trên Server Của Bạn
-            </h2>
+            </MaskedHeadline>
           </div>
 
           <div className="flex items-center gap-1 overflow-x-auto pb-1 no-scrollbar border-b border-white/[0.08]">
@@ -62,6 +94,7 @@ export const ServerWorkbench: React.FC = () => {
                   onClick={() => {
                     playTabSelect();
                     setTab(t.id);
+                    setCopied(false);
                   }}
                   className={`relative shrink-0 px-4 py-2.5 font-mono text-[11px] transition-colors whitespace-nowrap ${
                     active ? 'text-[#FAFAFA] font-semibold' : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
@@ -79,13 +112,32 @@ export const ServerWorkbench: React.FC = () => {
               );
             })}
           </div>
-        </motion.div>
+        </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <motion.div style={{ y: gridY }} className="grid grid-cols-1 lg:grid-cols-12 gap-5">
           <SpotlightCard className="lg:col-span-8 rounded-3xl flex flex-col min-h-[340px]">
-            <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]">
-              <span>Paper 1.21.11 • vniac-v2.2.0-native.jar</span>
-              <span className="text-[#10B981]">● ONLINE</span>
+            <div className="px-5 py-3.5 border-b border-white/[0.08] flex items-center justify-between gap-3 font-mono text-[10px] uppercase tracking-[0.14em] text-[#A1A1AA]">
+              <span className="truncate">Paper 1.21.11 • vniac-v2.2.0-native.jar</span>
+              <div className="flex items-center gap-3 shrink-0">
+                <button
+                  type="button"
+                  onClick={handleCopy}
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-white/[0.04] px-3 py-1 text-[10px] text-[#FAFAFA] hover:border-white/40 transition-colors"
+                >
+                  {copied ? (
+                    <>
+                      <Check className="w-3 h-3 text-[#10B981]" />
+                      <span className="text-[#10B981]">Copied</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3" />
+                      <span>Copy</span>
+                    </>
+                  )}
+                </button>
+                <span className="hidden sm:inline text-[#10B981]">● ONLINE</span>
+              </div>
             </div>
 
             <div className="p-5 sm:p-7 flex-1 font-mono text-xs sm:text-[13px] leading-relaxed">
@@ -126,9 +178,7 @@ export const ServerWorkbench: React.FC = () => {
                           <span className="px-2 py-0.5 rounded bg-[#DC2626] text-[#FAFAFA] text-[10px] font-bold">
                             VNIAC
                           </span>
-                          <span className="text-[#FAFAFA] font-semibold">
-                            {a.user}
-                          </span>
+                          <span className="text-[#FAFAFA] font-semibold">{a.user}</span>
                           <span className="text-[#EF4444]">failed {a.check}</span>
                           <span className="text-[#A1A1AA]">(VL: {a.vl})</span>
                         </div>
@@ -146,7 +196,7 @@ export const ServerWorkbench: React.FC = () => {
               )}
 
               {tab === 'doctor' && (
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <div className="text-[#A1A1AA]">&gt; /vniac doctor</div>
                   <div className="text-[#10B981]">
                     [OK] Native Rust/JNI: LOADED (80.2 KB)
@@ -169,55 +219,35 @@ export const ServerWorkbench: React.FC = () => {
                 </div>
               )}
 
-              {tab === 'webhook' && (
-                <div className="rounded-xl bg-[#18181C] border-l-4 border-[#DC2626] p-5 max-w-xl font-sans">
-                  <div className="flex items-center justify-between text-xs text-[#A1A1AA]">
-                    <span className="font-semibold text-[#FAFAFA]">VNIAC Alert Bot</span>
-                    <span>Paper 1.21.11+</span>
+              {tab === 'record' && (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="text-[#10B981]">
+                      &gt; /vniac record xPvP_Pro (64-Tick Capture)
+                    </span>
+                    <span className="text-[#A1A1AA]">CSV EXPORTED</span>
                   </div>
-                  <div className="mt-2 text-base font-bold text-[#FAFAFA]">
-                    AimA Flag — xPvP_Pro (VL: 6)
-                  </div>
-                  <div className="mt-3 grid grid-cols-2 gap-3 text-xs">
-                    <div>
-                      <div className="text-[#A1A1AA]">SPRT Confidence</div>
-                      <div className="font-mono text-[#EF4444] mt-0.5">99.4%</div>
-                    </div>
-                    <div>
-                      <div className="text-[#A1A1AA]">Latency / TPS</div>
-                      <div className="font-mono text-[#10B981] mt-0.5">32ms • 20.0 TPS</div>
-                    </div>
-                  </div>
-                  <div className="mt-4 pt-3 border-t border-white/10 font-mono text-[11px] text-[#A1A1AA]">
-                    /vniac record xPvP_Pro • VNIAC v2.2.0 Native
+                  <pre className="p-4 rounded-xl bg-[#0B0B0F] border border-white/[0.08] text-[11px] sm:text-xs text-[#FAFAFA]/88 overflow-x-auto leading-relaxed">
+{COPY_PAYLOAD.record}
+                  </pre>
+                  <div className="flex flex-wrap gap-2 text-[10.5px]">
+                    <span className="px-2.5 py-1 rounded border border-white/10 text-[#A1A1AA]">
+                      SPRT Peak: <span className="text-[#EF4444]">+4.92 LLR</span>
+                    </span>
+                    <span className="px-2.5 py-1 rounded border border-white/10 text-[#A1A1AA]">
+                      Zero-GC Alloc: <span className="text-[#10B981]">0 bytes</span>
+                    </span>
                   </div>
                 </div>
               )}
 
-              {tab === 'config' && (
-                <div className="space-y-3">
-                  <div className="flex justify-between items-center">
-                    <span className="text-[#A1A1AA] text-[11px]">
-                      plugins/VNIAC/config.yml
-                    </span>
-                    <button
-                      type="button"
-                      onClick={handleCopy}
-                      className="inline-flex items-center gap-1.5 text-[11px] text-[#A1A1AA] hover:text-[#FAFAFA]"
-                    >
-                      {copied ? (
-                        <>
-                          <Check className="w-3.5 h-3.5 text-[#10B981]" /> Copied
-                        </>
-                      ) : (
-                        <>
-                          <Copy className="w-3.5 h-3.5" /> Copy
-                        </>
-                      )}
-                    </button>
+              {tab === 'api' && (
+                <div className="space-y-2.5">
+                  <div className="text-[11px] text-[#A1A1AA]">
+                    vn.vniac.api • Java 21+ Public Event Hook
                   </div>
-                  <pre className="text-xs text-[#FAFAFA]/85 overflow-x-auto leading-relaxed">
-                    {SAMPLE_CONFIG_YAML}
+                  <pre className="p-4 rounded-xl bg-[#0B0B0F] border border-white/[0.08] text-[11px] sm:text-xs text-[#FAFAFA]/90 overflow-x-auto leading-relaxed">
+{COPY_PAYLOAD.api}
                   </pre>
                 </div>
               )}
@@ -249,22 +279,22 @@ export const ServerWorkbench: React.FC = () => {
               <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#10B981]">
                 COEXISTENCE MATRIX
               </div>
-              <p className="mt-3 text-sm text-[#A1A1AA] leading-relaxed">
-                Tự động tắt <code className="font-mono text-[#FAFAFA]">VelocityA</code> khi chạy song song:
-              </p>
-              <div className="mt-3 flex flex-wrap gap-1.5 font-mono text-[10px]">
+              <div className="mt-4 flex flex-wrap gap-2 font-mono text-[11px]">
                 {['GrimAC', 'Polar', 'Intave', 'Matrix', 'Vulcan'].map((ac) => (
                   <span
                     key={ac}
-                    className="px-2.5 py-1 rounded border border-white/[0.12] bg-[#18181C] text-[#FAFAFA]/85"
+                    className="px-2.5 py-1 rounded border border-white/[0.12] bg-[#18181C] text-[#FAFAFA]"
                   >
                     {ac}
                   </span>
                 ))}
               </div>
+              <p className="mt-3 text-xs text-[#A1A1AA] leading-relaxed">
+                VelocityA mặc định TẮT và tự ngắt hoàn toàn khi phát hiện anti-cheat di chuyển.
+              </p>
             </SpotlightCard>
           </div>
-        </div>
+        </motion.div>
       </div>
     </section>
   );

@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import React, { useRef, useState } from 'react';
+import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import { NativeStack3D } from './NativeStack3D';
+import { MaskedHeadline } from './MaskedHeadline';
 import { SpotlightCard } from './SpotlightCard';
 import { DotMatrixText } from './DotMatrixText';
 import { playTabSelect, playUiTick } from '../utils/soundEngine';
@@ -15,25 +16,25 @@ const BLADE_STEPS = [
   {
     id: 'arch',
     tab: 'Kiến Trúc 5 Tầng',
-    code: '01 / ARCHITECTURE',
-    title: 'Mô-Đun Tăng Tốc 1U — 5 Lớp Phần Cứng',
-    desc: 'Vỏ nhôm anodized Obsidian, tản nhiệt Cut-Copper kèm quạt kép, PCB mạch vàng mang die silicon RUST #![no_std], lớp quang học PacketEvents 3-OS và backplate Netherite chân PCIe vàng.',
+    code: '01 / 5-LAYER STACK',
+    title: 'Kiến Trúc Kính 3D — Từ Server Bridge Đến Mã Máy',
+    desc: 'Layer 1 Paper/Purpur/Folia Bridge → Layer 2 PacketEvents Zero-GC Bus → Layer 3 Rust #![no_std] JNI Die (80.2 KB) → Layer 4 Layer 7 OBF Shield → Layer 5 Bộ nạp 3-OS.',
     explode: 1.0,
     metric: '5 LAYERS',
   },
   {
     id: 'rust',
-    tab: 'Lõi Rust #![no_std]',
-    code: '02 / SILICON CORE',
-    title: 'Lõi Native Rust #![no_std] — Chỉ 80.2 KB',
-    desc: 'Thuật toán thống kê SPRT và ngữ cảnh combat 64-tick chạy trực tiếp trên mã máy với Zero-GC hot path — không sinh rác bộ nhớ, giữ vững 20 TPS khi PvP đông.',
+    tab: 'Rust #![no_std] (80.2 KB)',
+    code: '02 / SILICON DIE',
+    title: 'Lõi Native Rust #![no_std] JNI — Chỉ 80.2 KB',
+    desc: 'Thuật toán thống kê SPRT và ngữ cảnh 64-tick chạy trực tiếp ở mã máy với Zero-GC hot path — không sinh rác bộ nhớ, giữ vững 20 TPS khi PvP đông.',
     explode: 0.72,
     metric: '80.2KB',
   },
   {
     id: 'os',
-    tab: '3 Hệ Điều Hành / 1 JAR',
-    code: '03 / MULTI-OS AUTO-LOAD',
+    tab: '3-OS Loader',
+    code: '03 / MULTI-OS LOADER',
     title: 'Linux x64, ARM64 & Windows x64 Trong 1 JAR',
     desc: 'Không cần cài Rust hay biên dịch thủ công. Chỉ cần thả 1 file .jar vào plugins/, bộ nạp tự chọn đúng binary (.so / .dll) theo OS và kiến trúc VPS.',
     explode: 0.85,
@@ -42,33 +43,40 @@ const BLADE_STEPS = [
   {
     id: 'obf',
     tab: 'Layer 7 OBF',
-    code: '04 / BINARY HARDENING',
-    title: 'Khóa Chặt Mã Máy Với RegisterNatives & L7 OBF',
+    code: '04 / SECURITY SHIELD',
+    title: 'Layer 7 OBF & RegisterNatives Shield',
     desc: 'Ánh xạ JNI hoàn toàn qua RegisterNatives, lược bỏ symbol khỏi file binary, bảo vệ chống can thiệp (anti-tamper) và không để lộ đường fallback sang Java.',
-    explode: 0.56,
+    explode: 0.62,
     metric: 'L7 OBF',
   },
   {
     id: 'coexist',
-    tab: 'GrimAC / Polar',
-    code: '05 / COEXISTENCE',
-    title: 'Tự Đồng Tồn Tại Cùng Anti-Cheat Di Chuyển',
-    desc: 'VNIAC chuyên biệt 100% cho Combat. VelocityA mặc định TẮT và tự động vô hiệu hóa ngay khi phát hiện GrimAC, Polar, Intave, Matrix hoặc Vulcan.',
-    explode: 0.35,
+    tab: 'Bridge / Coexist',
+    code: '05 / FOLIA & GRIMAC',
+    title: 'Cầu Nối Paper / Purpur / Folia & Tự Đồng Tồn Tại',
+    desc: 'Tối ưu scheduler đa luồng Folia. VelocityA mặc định TẮT và tự động vô hiệu hóa ngay khi phát hiện GrimAC, Polar, Intave, Matrix hoặc Vulcan.',
+    explode: 0.42,
     metric: 'SAFE',
   },
 ];
 
 /**
- * Chapter 3: CSS preserve-3d 5-layer 1U Accelerator Stack with Explode slider
- * and `layoutId` spring highlight tabs.
+ * Chapter 3 (NATIVE RUST CORE): Isometric CSS 3D 5-Layer Glass Stack with
+ * Explode slider (0% -> 100%), masked headline reveal, and scroll parallax.
  */
 export const ChapterNativeBlade: React.FC<ChapterNativeBladeProps> = ({
   onOpenSpecs,
 }) => {
+  const sectionRef = useRef<HTMLElement>(null);
   const [step, setStep] = useState(0);
   const [explode, setExplode] = useState(1.0);
   const active = BLADE_STEPS[step] ?? BLADE_STEPS[0];
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const stageY = useTransform(scrollYProgress, [0, 1], [20, -20]);
 
   const handleStep = (idx: number) => {
     playTabSelect();
@@ -79,23 +87,18 @@ export const ChapterNativeBlade: React.FC<ChapterNativeBladeProps> = ({
   return (
     <section
       id="native"
+      ref={sectionRef}
       className="relative scroll-mt-16 bg-[#111114] text-[#FAFAFA] border-b border-white/[0.08] py-10 sm:py-12 overflow-x-clip"
     >
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.65, ease: EXPO_OUT }}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-5"
-        >
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-5">
           <div>
             <div className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#C86D2D]">
-              03 / 1U SERVER ACCELERATOR STACK
+              03 / NATIVE RUST CORE
             </div>
-            <h2 className="mt-1.5 font-arch text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.035em] leading-[1.06]">
+            <MaskedHeadline className="mt-1.5 font-arch text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.035em] leading-[1.08]">
               Giải Phẫu Lõi Native 5 Tầng
-            </h2>
+            </MaskedHeadline>
           </div>
           <div className="shrink-0">
             <DotMatrixText
@@ -107,20 +110,22 @@ export const ChapterNativeBlade: React.FC<ChapterNativeBladeProps> = ({
               glow={false}
             />
           </div>
+        </div>
+
+        <motion.div style={{ y: stageY }}>
+          <SpotlightCard className="rounded-3xl">
+            <div className="relative w-full h-[350px] sm:h-[385px] lg:h-[425px] bg-[#0B0B0E]">
+              <div className="absolute top-3.5 left-5 z-10 font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.2em] text-[#A1A1AA] pointer-events-none">
+                {active.code}
+              </div>
+              <div className="absolute top-3.5 right-5 z-10 font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.18em] text-[#C86D2D] pointer-events-none">
+                EXPLODE {Math.round(explode * 100)}%
+              </div>
+
+              <NativeStack3D explode={explode} focusStep={step} />
+            </div>
+          </SpotlightCard>
         </motion.div>
-
-        <SpotlightCard className="rounded-3xl">
-          <div className="relative w-full h-[350px] sm:h-[385px] lg:h-[425px] bg-[#0B0B0E]">
-            <div className="absolute top-3.5 left-5 z-10 font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.2em] text-[#A1A1AA] pointer-events-none">
-              {active.code}
-            </div>
-            <div className="absolute top-3.5 right-5 z-10 font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.18em] text-[#C86D2D] pointer-events-none">
-              EXPLODE {Math.round(explode * 100)}%
-            </div>
-
-            <NativeStack3D explode={explode} focusStep={step} />
-          </div>
-        </SpotlightCard>
 
         {/* Explode Slider & `layoutId` Step Tabs Strictly Below Stage */}
         <div className="mt-4 rounded-2xl border border-white/[0.1] bg-[#09090B] p-4 sm:p-5 space-y-3.5">
@@ -194,7 +199,7 @@ export const ChapterNativeBlade: React.FC<ChapterNativeBladeProps> = ({
                 <h3 className="text-lg sm:text-xl font-bold text-[#FAFAFA]">
                   {active.title}
                 </h3>
-                <p className="mt-1.5 text-sm text-[#A1A1AA] leading-relaxed">
+                <p className="mt-1 text-sm text-[#A1A1AA] leading-relaxed">
                   {active.desc}
                 </p>
               </motion.div>

@@ -2,17 +2,23 @@ import React, { useRef, useState } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowUpRight, Crosshair } from 'lucide-react';
 import { ShaderField } from './ShaderField';
-import { AegisCoreVisual } from './AegisCoreVisual';
+import { HeroRadarConsole } from './HeroRadarConsole';
 import { DotMatrixText } from './DotMatrixText';
 import { RELEASES_URL } from '../data/vniacData';
 import { playAegisLock, playUiTick } from '../utils/soundEngine';
 import { EXPO_OUT } from '../utils/motion';
+import type { ChapterNavTarget } from './ArchitecturalMenu';
+
+interface ChapterAegisProps {
+  onNavigate: (target: ChapterNavTarget) => void;
+}
 
 /**
- * Chapter 1 (Hero): Full-bleed GLSL WebGL atmospheric shader + masked headline reveals
- * + scroll-driven parallax depth + strict zero-overlap CSS 3D Aegis Core visual.
+ * Chapter 1 (Hero): Deep Matte Obsidian #09090B + GLSL architectural grid & crimson
+ * tactical spotlight, masked headline reveals, scroll-linked parallax, and live
+ * CSS 3D tilt-reactive 60fps Minecraft PvP Radar Console.
  */
-export const ChapterAegis: React.FC = () => {
+export const ChapterAegis: React.FC<ChapterAegisProps> = ({ onNavigate }) => {
   const sectionRef = useRef<HTMLElement>(null);
   const [scanned, setScanned] = useState(false);
   const [flagCount, setFlagCount] = useState(0);
@@ -21,8 +27,8 @@ export const ChapterAegis: React.FC = () => {
     target: sectionRef,
     offset: ['start start', 'end start'],
   });
-  const visualY = useTransform(scrollYProgress, [0, 1], [0, 64]);
-  const textY = useTransform(scrollYProgress, [0, 1], [0, -28]);
+  const visualY = useTransform(scrollYProgress, [0, 1], [0, 56]);
+  const textY = useTransform(scrollYProgress, [0, 1], [0, -24]);
 
   const handleScanToggle = () => {
     const next = !scanned;
@@ -39,7 +45,7 @@ export const ChapterAegis: React.FC = () => {
       ref={sectionRef}
       className="relative min-h-screen w-full bg-[#09090B] text-[#FAFAFA] border-b border-white/[0.08] overflow-x-clip flex items-center"
     >
-      {/* Full-bleed GLSL WebGL atmospheric light-field background */}
+      {/* Full-bleed GLSL WebGL atmospheric grid & tactical spotlight */}
       <div className="absolute inset-0 z-0">
         <ShaderField intensity={scanned ? 1 : 0} />
       </div>
@@ -53,9 +59,9 @@ export const ChapterAegis: React.FC = () => {
         <span className="backdrop-display text-[25vw] text-[#FAFAFA]">VNIAC</span>
       </div>
 
-      <div className="relative z-10 max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-12 pt-24 pb-14 lg:py-24">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
-          {/* Dedicated Editorial Column with Masked Line-by-Line Reveals */}
+      <div className="relative z-10 max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-12 pt-24 pb-12 lg:py-20">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
+          {/* Dedicated Editorial Column */}
           <motion.div
             style={{ y: textY }}
             className="order-2 lg:order-1 lg:col-span-5 flex flex-col justify-center"
@@ -63,10 +69,11 @@ export const ChapterAegis: React.FC = () => {
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, ease: EXPO_OUT }}
-              className="font-mono text-[10px] sm:text-[10.5px] uppercase tracking-[0.14em] text-[#EF4444] font-medium sm:whitespace-nowrap"
+              transition={{ duration: 0.55, delay: 0.5, ease: EXPO_OUT }}
+              className="inline-flex items-center gap-2 self-start rounded-full border border-[#DC2626]/40 bg-[#DC2626]/10 px-3 py-1 font-mono text-[10px] uppercase tracking-[0.16em] text-[#EF4444]"
             >
-              VNIAC v2.2.0 • JAVA 21+ • PAPER / PURPUR / FOLIA 1.20–1.21.11+
+              <span className="w-1.5 h-1.5 rounded-full bg-[#EF4444]" />
+              <span>v2.2.0 Native • Paper / Purpur / Folia 1.20–1.21.11+</span>
             </motion.div>
 
             <h1 className="mt-4 font-arch text-4xl sm:text-5xl xl:text-[58px] font-bold tracking-[-0.04em] leading-[1.02] text-[#FAFAFA]">
@@ -77,8 +84,8 @@ export const ChapterAegis: React.FC = () => {
                     initial={{ y: '110%' }}
                     animate={{ y: '0%' }}
                     transition={{
-                      duration: 0.78,
-                      delay: 0.08 + i * 0.09,
+                      duration: 0.72,
+                      delay: 0.56 + i * 0.08,
                       ease: EXPO_OUT,
                     }}
                   >
@@ -91,7 +98,7 @@ export const ChapterAegis: React.FC = () => {
             <motion.p
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, delay: 0.24, ease: EXPO_OUT }}
+              transition={{ duration: 0.6, delay: 0.7, ease: EXPO_OUT }}
               className="mt-5 text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-lg"
             >
               Combat Anti-Cheat lõi Native Rust/JNI (
@@ -101,7 +108,7 @@ export const ChapterAegis: React.FC = () => {
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, delay: 0.34, ease: EXPO_OUT }}
+              transition={{ duration: 0.6, delay: 0.78, ease: EXPO_OUT }}
               className="mt-7 flex flex-wrap items-center gap-3"
             >
               <button
@@ -114,21 +121,21 @@ export const ChapterAegis: React.FC = () => {
                 }`}
               >
                 <Crosshair className="w-4 h-4" />
-                <span>{scanned ? 'THU GỌN KHUNG (RESET)' : 'KÍCH HOẠT QUÉT (SCAN)'}</span>
+                <span>{scanned ? 'ĐANG KHÓA (RESET LOCK)' : 'KÍCH HOẠT QUÉT (SCAN)'}</span>
               </button>
             </motion.div>
 
             <motion.div
               initial={{ opacity: 0, y: 14 }}
               animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.65, delay: 0.42, ease: EXPO_OUT }}
+              transition={{ duration: 0.6, delay: 0.86, ease: EXPO_OUT }}
               className="mt-4 flex flex-wrap items-center gap-3"
             >
               <button
                 type="button"
                 onClick={() => {
                   playUiTick();
-                  document.getElementById('catalog')?.scrollIntoView({ behavior: 'smooth' });
+                  onNavigate({ id: 'catalog', label: '05 / Catalog & FAQ', accent: '#FAFAFA' });
                 }}
                 className="btn-alabaster rounded-full px-6 py-3 text-sm font-semibold"
               >
@@ -150,8 +157,8 @@ export const ChapterAegis: React.FC = () => {
             <motion.div
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
-              transition={{ duration: 0.7, delay: 0.52, ease: EXPO_OUT }}
-              className="mt-10 pt-6 border-t border-white/[0.1] grid grid-cols-2 sm:flex sm:items-end sm:justify-between gap-x-5 gap-y-5"
+              transition={{ duration: 0.65, delay: 0.94, ease: EXPO_OUT }}
+              className="mt-9 pt-6 border-t border-white/[0.1] grid grid-cols-2 sm:flex sm:items-end sm:justify-between gap-x-5 gap-y-5"
             >
               {[
                 { val: '80.2KB', label: 'NATIVE BIN' },
@@ -176,39 +183,16 @@ export const ChapterAegis: React.FC = () => {
             </motion.div>
           </motion.div>
 
-          {/* Dedicated Unobstructed CSS 3D Stage */}
+          {/* Dedicated CSS 3D Tilt-Reactive Tactical PvP Radar Console */}
           <motion.div
             style={{ y: visualY }}
             className="order-1 lg:order-2 lg:col-span-7"
           >
-            <div className="relative w-full h-[360px] sm:h-[460px] lg:h-[580px] rounded-3xl border border-white/[0.1] bg-[#111114]/65 backdrop-blur-sm overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_32px_90px_rgba(0,0,0,0.68)]">
-              <div className="absolute top-3.5 sm:top-4 left-4 sm:left-5 z-10 font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.2em] text-[#A1A1AA] pointer-events-none whitespace-nowrap">
-                <span className="sm:hidden">01 / AEGIS CORE</span>
-                <span className="hidden sm:inline">01 / AEGIS BEACON CORE</span>
-              </div>
-              <div className="absolute top-3.5 sm:top-4 right-4 sm:right-5 z-10 font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.18em] flex items-center gap-1.5 sm:gap-2 pointer-events-none whitespace-nowrap">
-                <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
-                    scanned ? 'bg-[#EF4444]' : 'bg-[#10B981]'
-                  }`}
-                />
-                <span className={scanned ? 'text-[#EF4444]' : 'text-[#A1A1AA]'}>
-                  {scanned ? (
-                    <>
-                      <span className="sm:hidden">LOCKED • +{flagCount}</span>
-                      <span className="hidden sm:inline">SPRT LOCKED • +{flagCount}</span>
-                    </>
-                  ) : (
-                    <>
-                      <span className="sm:hidden">ARMED</span>
-                      <span className="hidden sm:inline">ARMED • 20 TPS</span>
-                    </>
-                  )}
-                </span>
-              </div>
-
-              <AegisCoreVisual scanned={scanned} flagCount={flagCount} />
-            </div>
+            <HeroRadarConsole
+              scanned={scanned}
+              flagCount={flagCount}
+              onScanToggle={handleScanToggle}
+            />
           </motion.div>
         </div>
       </div>

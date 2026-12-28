@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ArrowUpRight, ChevronDown } from 'lucide-react';
 import { DotMatrixText } from './DotMatrixText';
+import { MaskedHeadline } from './MaskedHeadline';
 import { VniacLogo } from './VniacLogo';
 import { FAQS, PLATFORM_LABEL, RELEASES_URL } from '../data/vniacData';
 import { playTabSelect, playUiTick } from '../utils/soundEngine';
@@ -79,9 +80,9 @@ export const AlabasterCatalog: React.FC<AlabasterCatalogProps> = ({
             <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#DC2626] font-semibold">
               05 / EDITIONS &amp; DEPLOYMENT
             </div>
-            <h2 className="mt-2 font-arch text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#09090B]">
+            <MaskedHeadline className="mt-2 font-arch text-3xl sm:text-5xl font-bold tracking-[-0.03em] text-[#09090B]">
               Các Phiên Bản &amp; Triển Khai
-            </h2>
+            </MaskedHeadline>
             <p className="mt-2 text-sm text-[#3F3F46] max-w-xl">
               {PLATFORM_LABEL}. Một file JAR duy nhất, không yêu cầu cài đặt Rust.
             </p>
@@ -102,13 +103,20 @@ export const AlabasterCatalog: React.FC<AlabasterCatalogProps> = ({
                     playTabSelect();
                     setCurrency(unit);
                   }}
-                  className={`px-4 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-[0.14em] transition-colors ${
+                  className={`relative px-4 py-1.5 rounded-full font-mono text-[11px] uppercase tracking-[0.14em] transition-colors ${
                     active
-                      ? 'bg-[#09090B] text-[#F4F2ED] font-semibold'
+                      ? 'text-[#F4F2ED] font-semibold'
                       : 'text-[#09090B]/60 hover:text-[#09090B]'
                   }`}
                 >
-                  {unit}
+                  {active && (
+                    <motion.span
+                      layoutId="catalog-currency-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32, mass: 0.8 }}
+                      className="absolute inset-0 rounded-full bg-[#09090B]"
+                    />
+                  )}
+                  <span className="relative z-10">{unit}</span>
                 </button>
               );
             })}
@@ -235,30 +243,55 @@ export const AlabasterCatalog: React.FC<AlabasterCatalogProps> = ({
           </div>
         </div>
 
-        {/* Clean Install Block */}
-        <div className="pt-14 flex flex-col md:flex-row md:items-end justify-between gap-6">
-          <div className="max-w-xl">
-            <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#52525B]">
-              CÁCH CÀI ĐẶT
+        {/* 3-Step Install Strip */}
+        <div className="pt-14 space-y-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#52525B]">
+                CÁCH CÀI ĐẶT • 3 BƯỚC
+              </div>
+              <h3 className="mt-2 font-arch text-2xl sm:text-3xl font-bold tracking-tight">
+                Thả JAR vào plugins/. Lõi Native tự nạp.
+              </h3>
             </div>
-            <h3 className="mt-2 font-arch text-2xl sm:text-3xl font-bold tracking-tight">
-              Thả JAR vào plugins/. Lõi Native tự nạp.
-            </h3>
-            <p className="mt-2 text-sm text-[#3F3F46] leading-relaxed">
-              Tải bản mới nhất trên GitHub Releases, thả <code className="font-mono font-semibold">.jar</code> vào thư mục <code className="font-mono font-semibold">plugins/</code> trên Paper, Purpur hoặc Folia 1.20–1.21.11+.
-            </p>
+
+            <a
+              href={RELEASES_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => playUiTick()}
+              className="shrink-0 self-start md:self-auto rounded-full bg-[#09090B] text-[#F4F2ED] px-7 py-3.5 text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#DC2626] transition-colors"
+            >
+              <span>Mở GitHub Releases</span>
+              <ArrowUpRight className="w-4 h-4" />
+            </a>
           </div>
 
-          <a
-            href={RELEASES_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={() => playUiTick()}
-            className="shrink-0 self-start md:self-auto rounded-full bg-[#09090B] text-[#F4F2ED] px-7 py-3.5 text-sm font-semibold inline-flex items-center gap-2 hover:bg-[#DC2626] transition-colors"
-          >
-            <span>Mở GitHub Releases</span>
-            <ArrowUpRight className="w-4 h-4" />
-          </a>
+          <div className="grid grid-cols-1 md:grid-cols-3 border border-black/15 divide-y md:divide-y-0 md:divide-x divide-black/15 bg-black/[0.015]">
+            {[
+              {
+                num: '01',
+                title: 'Tải 1 File JAR',
+                desc: 'Tải bản v2.2.0 Native mới nhất từ GitHub Releases — tích hợp sẵn Linux x64, ARM64 & Windows x64.',
+              },
+              {
+                num: '02',
+                title: 'Thả vào plugins/',
+                desc: 'Sao chép .jar vào thư mục plugins/ trên Paper, Purpur hoặc Folia 1.20–1.21.11+ (Java 21+).',
+              },
+              {
+                num: '03',
+                title: 'Chạy /vniac doctor',
+                desc: 'Xác nhận lõi Rust 80.2 KB đã nạp, PacketEvents hoạt động và GrimAC/Polar coexistence an toàn.',
+              },
+            ].map((s) => (
+              <div key={s.num} className="p-6 space-y-2">
+                <div className="font-mono text-xs font-bold text-[#DC2626]">{s.num}</div>
+                <div className="font-arch text-lg font-bold text-[#09090B]">{s.title}</div>
+                <p className="text-sm text-[#3F3F46] leading-relaxed">{s.desc}</p>
+              </div>
+            ))}
+          </div>
         </div>
       </div>
 

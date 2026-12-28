@@ -19,11 +19,11 @@ interface ArchitecturalMenuProps {
 }
 
 const LINKS: (ChapterNavTarget & { num: string; note: string })[] = [
-  { id: 'aegis', num: '01', label: 'Sentinel Core', note: 'GLSL + CSS 3D Beacon', accent: '#DC2626' },
-  { id: 'combat', num: '02', label: 'Combat Oscilloscope', note: 'High-DPI Live Telemetry', accent: '#EF4444' },
-  { id: 'native', num: '03', label: 'Native 5-Layer', note: '1U Accelerator Stack', accent: '#C86D2D' },
-  { id: 'workbench', num: '04', label: 'Live Server HUD', note: 'Alerts • Doctor • Config', accent: '#10B981' },
-  { id: 'catalog', num: '05', label: 'Phiên Bản & FAQ', note: 'Warm Alabaster Catalog', accent: '#FAFAFA' },
+  { id: 'aegis', num: '01', label: 'Tactical Radar', note: 'GLSL + 60fps PvP Radar', accent: '#DC2626' },
+  { id: 'combat', num: '02', label: 'Combat Engine', note: 'Pixel Visualizer + SPRT', accent: '#EF4444' },
+  { id: 'native', num: '03', label: 'Native Rust Core', note: '5-Layer Isometric Glass', accent: '#C86D2D' },
+  { id: 'workbench', num: '04', label: 'Live Workbench', note: 'Alerts • Record • API', accent: '#10B981' },
+  { id: 'catalog', num: '05', label: 'Catalog & FAQ', note: 'Warm Alabaster Edition', accent: '#FAFAFA' },
 ];
 
 /**

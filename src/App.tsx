@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Lenis from 'lenis';
 import { Navbar } from './components/Navbar';
+import { CurtainPreloader } from './components/CurtainPreloader';
 import { ChapterAegis } from './components/ChapterAegis';
 import { ChapterCombatDiorama } from './components/ChapterCombatDiorama';
 import { ChapterNativeBlade } from './components/ChapterNativeBlade';
@@ -11,9 +12,9 @@ import {
   type ChapterNavTarget,
 } from './components/ArchitecturalMenu';
 import {
-  TransitionOverlay,
-  type ShutterState,
-} from './components/TransitionOverlay';
+  PixelWipeTransition,
+  type WipeState,
+} from './components/PixelWipeTransition';
 import { SpecsModal, type SpecsTab } from './components/SpecsModal';
 
 export const App: React.FC = () => {
@@ -21,9 +22,9 @@ export const App: React.FC = () => {
   const [specsOpen, setSpecsOpen] = useState(false);
   const [specsTab, setSpecsTab] = useState<SpecsTab>('checks');
   const lenisRef = useRef<Lenis | null>(null);
-  const shutterTimerRef = useRef<number | null>(null);
+  const wipeTimerRef = useRef<number | null>(null);
 
-  const [shutter, setShutter] = useState<ShutterState>({
+  const [wipe, setWipe] = useState<WipeState>({
     active: false,
     label: '',
     accent: '#DC2626',
@@ -61,10 +62,10 @@ export const App: React.FC = () => {
     setSpecsOpen(true);
   };
 
-  /** Trigger architectural shutter TransitionOverlay and jump smoothly at peak cover */
+  /** Trigger 8-bit Minecraft Staircase Curtain Wipe and jump cleanly at peak cover */
   const handleNavigate = useCallback((target: ChapterNavTarget) => {
-    if (shutterTimerRef.current) window.clearTimeout(shutterTimerRef.current);
-    setShutter((prev) => ({
+    if (wipeTimerRef.current) window.clearTimeout(wipeTimerRef.current);
+    setWipe((prev) => ({
       active: true,
       label: target.label,
       accent: target.accent,
@@ -79,18 +80,19 @@ export const App: React.FC = () => {
       } else {
         el.scrollIntoView({ behavior: 'auto', block: 'start' });
       }
-    }, 260);
+    }, 300);
 
-    shutterTimerRef.current = window.setTimeout(() => {
-      setShutter((prev) => ({ ...prev, active: false }));
-    }, 760);
+    wipeTimerRef.current = window.setTimeout(() => {
+      setWipe((prev) => ({ ...prev, active: false }));
+    }, 780);
   }, []);
 
   return (
     <div className="min-h-screen bg-[#09090B] text-[#FAFAFA]">
+      <CurtainPreloader />
       <Navbar onOpenMenu={() => setMenuOpen(true)} />
       <main>
-        <ChapterAegis />
+        <ChapterAegis onNavigate={handleNavigate} />
         <ChapterCombatDiorama onOpenSpecs={openSpecs} />
         <ChapterNativeBlade onOpenSpecs={openSpecs} />
         <ServerWorkbench />
@@ -101,7 +103,7 @@ export const App: React.FC = () => {
         onClose={() => setMenuOpen(false)}
         onNavigate={handleNavigate}
       />
-      <TransitionOverlay state={shutter} />
+      <PixelWipeTransition state={wipe} />
       <SpecsModal
         open={specsOpen}
         initialTab={specsTab}

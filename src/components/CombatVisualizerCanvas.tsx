@@ -6,9 +6,88 @@ interface CombatVisualizerCanvasProps {
   wallEnabled: boolean;
 }
 
+/** Crisp pixel-art sprite helper — zero blurry bitmaps */
+const drawPixelMatrix = (
+  ctx: CanvasRenderingContext2D,
+  grid: string[],
+  palette: Record<string, string>,
+  cx: number,
+  cy: number,
+  px: number,
+) => {
+  const rows = grid.length;
+  const cols = grid[0]?.length || 0;
+  const ox = cx - (cols * px) / 2;
+  const oy = cy - (rows * px) / 2;
+  for (let r = 0; r < rows; r++) {
+    const row = grid[r];
+    for (let c = 0; c < row.length; c++) {
+      const ch = row[c];
+      const color = palette[ch];
+      if (!color) continue;
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(ox + c * px), Math.round(oy + r * px), px, px);
+    }
+  }
+};
+
+const MACE_SPRITE = [
+  '.....#####..',
+  '....#MMMMM#.',
+  '...#MHWWWHM#',
+  '...#MCCCCCM#',
+  '....#MMMMM#.',
+  '...##..#..##',
+  '..#H#..B....',
+  '.#H#..B.....',
+  '#H#..B......',
+  '##..B.......',
+  '...B........',
+];
+const MACE_PALETTE: Record<string, string> = {
+  '#': '#1E293B',
+  M: '#64748B',
+  H: '#CBD5E1',
+  W: '#FAFAFA',
+  C: '#C86D2D',
+  B: '#92400E',
+};
+
+const TOTEM_SPRITE = [
+  '..###..###..',
+  '.#GGGGGGGG#.',
+  '##GGEGGEEG##',
+  '#GGGOOOGGGG#',
+  '#GGGGGGGGGG#',
+  '.#G#GGGG#G#.',
+  '..#G#GG#G#..',
+  '...#GGGG#...',
+  '...#G##G#...',
+  '....####....',
+];
+const TOTEM_PALETTE: Record<string, string> = {
+  '#': '#78350F',
+  G: '#FACC15',
+  E: '#10B981',
+  O: '#FDE68A',
+};
+
+const CRYSTAL_OBSIDIAN = [
+  'OOOOOOOOOO',
+  'ODPOOPDDPO',
+  'OPDDPPOOPO',
+  'OODOPDPDOO',
+  'OOOOOOOOOO',
+];
+const OBSIDIAN_PALETTE: Record<string, string> = {
+  O: '#140F21',
+  D: '#0A0712',
+  P: '#3B2358',
+};
+
 /**
- * High-DPI HTML5 Canvas 2D Live Telemetry Oscilloscope & Combat Check Visualizer.
- * Scales sharply to devicePixelRatio via ResizeObserver — zero blurry bitmaps or primitive 3D meshes.
+ * High-DPI 60fps HTML5 Canvas Minecraft PvP Visualizer with authentic pixel-art sprites,
+ * 3D F3+B wireframe cubes, GCD sensitivity grid, ping rings, and interactive Reach raycast.
  */
 export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
   step,
@@ -39,6 +118,7 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
       canvas.style.width = `${w}px`;
       canvas.style.height = `${h}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = false;
     };
     resize();
     const ro = new ResizeObserver(resize);
@@ -49,12 +129,12 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
     const start = performance.now();
 
     const drawGrid = (w: number, h: number) => {
-      ctx.fillStyle = '#0D0D11';
+      ctx.fillStyle = '#0B0B0F';
       ctx.fillRect(0, 0, w, h);
 
       ctx.strokeStyle = 'rgba(255,255,255,0.045)';
       ctx.lineWidth = 1;
-      const gap = 36;
+      const gap = 32;
       for (let x = gap; x < w; x += gap) {
         ctx.beginPath();
         ctx.moveTo(x + 0.5, 0);
@@ -70,10 +150,9 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
     };
 
     const render = () => {
-      const w = canvas.clientWidth || 800;
-      const h = canvas.clientHeight || 420;
-      const compact = w < 580;
-      const wide = w >= 860;
+      const w = canvas.clientWidth || 720;
+      const h = canvas.clientHeight || 360;
+      const compact = w < 560;
       const t = reduced ? 0.5 : (performance.now() - start) / 1000;
       const { step: st, simReach: reach, wallEnabled: wall } = stateRef.current;
 
@@ -85,7 +164,7 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
         align: CanvasTextAlign = 'left',
         size?: number,
       ) => {
-        const px = size ?? (compact ? 9.5 : 11);
+        const px = size ?? (compact ? 9.5 : 10.5);
         ctx.font = `600 ${px}px "JetBrains Mono", monospace`;
         ctx.fillStyle = color;
         ctx.textAlign = align;
@@ -94,50 +173,65 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
       };
 
       drawGrid(w, h);
-
-      const padX = Math.max(16, compact ? 18 : w * 0.055);
+      const padX = Math.max(16, compact ? 16 : 28);
       const midY = h * 0.52;
 
       if (st === 0) {
-        // 1. AimA-D: 64-Tick Yaw/Pitch GCD Scatter + Silent-Aim Snap Trace
-        const splitX = compact ? w * 0.49 : w * 0.53;
-        const ox = padX + (compact ? 18 : 34);
+        // 1. AimA-D: 3D F3+B Hitbox Cube + GCD Sensitivity Grid + ΔYaw Trace
+        const splitX = compact ? w * 0.48 : w * 0.51;
+        const ox = padX + (compact ? 18 : 30);
         const oy = midY;
-        const tx = Math.min(splitX - (compact ? 34 : 58), ox + w * 0.25);
-        const ty = midY + Math.sin(t * 1.9) * (h * 0.13);
-        const snap = Math.sin(t * 3.8) > 0.42;
+        const tx = Math.min(splitX - (compact ? 38 : 60), ox + w * 0.25);
+        const ty = midY + Math.sin(t * 1.9) * (h * 0.12);
+        const snap = Math.sin(t * 3.8) > 0.35;
 
         // FOV / GCD cone
-        ctx.fillStyle = 'rgba(220,38,38,0.12)';
+        ctx.fillStyle = 'rgba(220,38,38,0.11)';
         ctx.beginPath();
         ctx.moveTo(ox, oy);
-        ctx.lineTo(tx, ty - (compact ? 42 : 56));
-        ctx.lineTo(tx, ty + (compact ? 42 : 56));
+        ctx.lineTo(tx, ty - (compact ? 42 : 58));
+        ctx.lineTo(tx, ty + (compact ? 42 : 58));
         ctx.closePath();
         ctx.fill();
-
         ctx.strokeStyle = 'rgba(220,38,38,0.45)';
         ctx.lineWidth = 1;
         ctx.stroke();
 
-        // Target F3+B bounding box
-        const bw = compact ? 34 : 48;
-        const bh = compact ? 66 : 88;
-        ctx.strokeStyle = snap ? '#EF4444' : 'rgba(250,250,250,0.72)';
+        // Isometric 3D F3+B Wireframe Target Cube
+        const hw = compact ? 16 : 22;
+        const hh = compact ? 30 : 40;
+        const dx = compact ? 10 : 14;
+        const dy = compact ? -7 : -10;
+        ctx.strokeStyle = snap ? 'rgba(239,68,68,0.45)' : 'rgba(250,250,250,0.3)';
+        ctx.strokeRect(tx - hw + dx, ty - hh + dy, hw * 2, hh * 2);
+        [
+          [tx - hw, ty - hh],
+          [tx + hw, ty - hh],
+          [tx - hw, ty + hh],
+          [tx + hw, ty + hh],
+        ].forEach(([cx, cy]) => {
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(cx + dx, cy + dy);
+          ctx.stroke();
+        });
+        ctx.strokeStyle = snap ? '#EF4444' : '#FAFAFA';
         ctx.lineWidth = 1.6;
-        ctx.strokeRect(tx - bw / 2, ty - bh / 2, bw, bh);
+        ctx.strokeRect(tx - hw, ty - hh, hw * 2, hh * 2);
+        // Eye-height line
         ctx.strokeStyle = '#EF4444';
         ctx.beginPath();
-        ctx.moveTo(tx - bw / 2, ty - bh * 0.22);
-        ctx.lineTo(tx + bw / 2, ty - bh * 0.22);
+        ctx.moveTo(tx - hw, ty - hh * 0.44);
+        ctx.lineTo(tx + hw, ty - hh * 0.44);
+        ctx.lineTo(tx + hw + dx, ty - hh * 0.44 + dy);
         ctx.stroke();
 
-        // Smooth natural trace vs snap-revert vector
+        // Natural curve vs silent-aim snap
         ctx.strokeStyle = '#10B981';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.moveTo(ox, oy);
-        ctx.quadraticCurveTo((ox + tx) * 0.5, oy + 26, tx - bw * 0.65, ty + 16);
+        ctx.quadraticCurveTo((ox + tx) * 0.5, oy + 26, tx - hw * 1.15, ty + 14);
         ctx.stroke();
 
         if (snap) {
@@ -145,16 +239,15 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
           ctx.lineWidth = 2.2;
           ctx.beginPath();
           ctx.moveTo(ox, oy);
-          ctx.lineTo(tx, ty - bh * 0.22);
+          ctx.lineTo(tx, ty - hh * 0.44);
           ctx.stroke();
           ctx.fillStyle = '#EF4444';
           ctx.beginPath();
-          ctx.arc(tx, ty - bh * 0.22, compact ? 4 : 5, 0, Math.PI * 2);
+          ctx.arc(tx, ty - hh * 0.44, 4.5, 0, Math.PI * 2);
           ctx.fill();
-          drawText(compact ? 'SNAP FLAG' : 'SNAP-REVERT FLAG', tx, ty - bh / 2 - 14, '#EF4444', 'center');
+          drawText(compact ? 'SNAP FLAG' : 'SNAP-REVERT FLAG', tx + 4, ty - hh - 16, '#EF4444', 'center');
         }
 
-        // Attacker origin reticle
         ctx.strokeStyle = '#FAFAFA';
         ctx.lineWidth = 1.5;
         ctx.beginPath();
@@ -162,20 +255,15 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
         ctx.stroke();
         drawText('PLAYER', ox, oy + (compact ? 24 : 30), '#A1A1AA', 'center');
 
-        // Right: Live 64-tick GCD delta oscilloscope
-        const gx = splitX + (compact ? 8 : 18);
+        // Right: Live 64-Tick GCD delta oscilloscope
+        const gx = splitX + (compact ? 8 : 14);
         const gw = w - gx - padX;
         const gy = compact ? 52 : 54;
         const gh = h - (compact ? 102 : 104);
         if (gw > 90) {
           ctx.strokeStyle = 'rgba(255,255,255,0.14)';
           ctx.strokeRect(gx, gy, gw, gh);
-          drawText(
-            compact ? 'ΔYAW / GCD LOCK' : '64-TICK ΔYAW / GCD LOCK (0.0082°)',
-            gx,
-            gy - 14,
-            '#FAFAFA',
-          );
+          drawText(compact ? 'ΔYAW / GCD' : '64-TICK ΔYAW / GCD (0.0082°)', gx, gy - 14, '#FAFAFA');
 
           ctx.setLineDash([4, 4]);
           ctx.strokeStyle = 'rgba(16,185,129,0.5)';
@@ -204,54 +292,64 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
           ctx.stroke();
 
           drawText(
-            snap ? (compact ? 'AIM-A SNAP' : 'STATUS: AIM-A SNAP') : compact ? '0 GC TRACK' : 'STATUS: 0 GC TRACK',
+            snap ? 'AIM-A SNAP' : '0 GC TRACK',
             gx,
             gy + gh + 18,
             snap ? '#EF4444' : '#10B981',
           );
         }
       } else if (st === 1) {
-        // 2. CrystalAuraA: Ping-compensated Spawn->Attack Radar + Cadence Square Wave
-        const cx = compact ? w * 0.28 : w * 0.3;
-        const cy = midY;
-        const maxR = Math.min(w * (compact ? 0.19 : 0.17), h * 0.33);
+        // 2. CrystalAuraA: Pixel-Art End Crystal on Obsidian + Ping Ring + Cadence Wave
+        const cx = compact ? w * 0.27 : w * 0.28;
+        const cy = midY - 6;
+        const maxR = Math.min(w * (compact ? 0.19 : 0.16), h * 0.31);
 
         [0.45, 0.72, 1.0].forEach((f, idx) => {
           ctx.strokeStyle = idx === 2 ? 'rgba(220,38,38,0.48)' : 'rgba(255,255,255,0.12)';
-          ctx.lineWidth = 1.2;
+          ctx.lineWidth = 1.1;
           ctx.beginPath();
           ctx.arc(cx, cy, maxR * f, 0, Math.PI * 2);
           ctx.stroke();
         });
 
         const pulse = (t * 0.85) % 1;
-        ctx.strokeStyle = `rgba(239,68,68,${(1 - pulse).toFixed(2)})`;
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = `rgba(232,121,249,${(1 - pulse).toFixed(2)})`;
+        ctx.lineWidth = 2.4;
         ctx.beginPath();
         ctx.arc(cx, cy, pulse * maxR, 0, Math.PI * 2);
         ctx.stroke();
 
+        // Pixel Obsidian block pedestal below crystal
+        const obPx = compact ? 5 : 7;
+        drawPixelMatrix(ctx, CRYSTAL_OBSIDIAN, OBSIDIAN_PALETTE, cx, cy + (compact ? 38 : 48), obPx);
+
+        // Hovering End Crystal dual-cube + magenta/crimson pixel core
+        const bob = Math.sin(t * 2.8) * 5;
         ctx.save();
-        ctx.translate(cx, cy);
+        ctx.translate(cx, cy - 8 + bob);
         ctx.rotate(t * 0.9);
+        const s = compact ? 15 : 21;
         ctx.strokeStyle = '#FAFAFA';
         ctx.lineWidth = 1.8;
-        const s = compact ? 13 : 18;
         ctx.strokeRect(-s, -s, s * 2, s * 2);
         ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = 'rgba(220,38,38,0.65)';
-        ctx.fillRect(-s * 0.72, -s * 0.72, s * 1.44, s * 1.44);
+        ctx.strokeStyle = '#E879F9';
+        ctx.lineWidth = 1.6;
+        ctx.strokeRect(-s * 0.82, -s * 0.82, s * 1.64, s * 1.64);
+        ctx.fillStyle = '#D946EF';
+        ctx.fillRect(-s * 0.42, -s * 0.42, s * 0.84, s * 0.84);
         ctx.restore();
-        drawText(compact ? 'CRYSTAL • 18ms' : 'END CRYSTAL • 18ms COMP', cx, cy + maxR + 22, '#FAFAFA', 'center');
 
-        const rx = compact ? w * 0.52 : w * 0.55;
+        drawText(compact ? 'CRYSTAL • 18ms' : 'END CRYSTAL • 18ms COMP', cx, h - 28, '#FAFAFA', 'center');
+
+        const rx = compact ? w * 0.51 : w * 0.53;
         const rw = w - rx - padX;
-        const ry = compact ? 58 : 66;
-        const rh = h - (compact ? 120 : 132);
+        const ry = compact ? 54 : 60;
+        const rh = h - (compact ? 116 : 128);
         if (rw > 90) {
           ctx.strokeStyle = 'rgba(255,255,255,0.14)';
           ctx.strokeRect(rx, ry, rw, rh);
-          drawText(compact ? 'PLACE->BREAK σ' : 'HOTBAR PLACE -> BREAK CADENCE σ', rx, ry - 16, '#FAFAFA');
+          drawText(compact ? 'PLACE->BREAK σ' : 'HOTBAR PLACE -> BREAK σ', rx, ry - 16, '#FAFAFA');
 
           ctx.strokeStyle = '#EF4444';
           ctx.lineWidth = 2.4;
@@ -269,18 +367,18 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
           ctx.stroke();
 
           drawText(
-            compact ? 'SWING 0.04 • FLAG' : 'EMPTY-SWING RATIO: 0.04  •  LOW VARIANCE FLAG',
+            compact ? 'SWING 0.04 FLAG' : 'EMPTY-SWING: 0.04 • LOW σ FLAG',
             rx,
             ry + rh + 22,
             '#EF4444',
           );
         }
       } else if (st === 2) {
-        // 3. MaceSwapA: 1.21+ Fall-Smash Parabola & Swap Variance Bars
-        const gx = padX + (compact ? 22 : 24);
-        const gw = compact ? w * 0.44 : w * 0.52;
-        const gy = compact ? 50 : 54;
-        const gh = h - (compact ? 104 : 108);
+        // 3. MaceSwapA: Pixel-Art 1.21 Mace Diving on Smash Arc + Swap Variance Bars
+        const gx = padX + (compact ? 22 : 26);
+        const gw = compact ? w * 0.44 : w * 0.5;
+        const gy = compact ? 48 : 52;
+        const gh = h - (compact ? 102 : 108);
 
         ctx.strokeStyle = 'rgba(255,255,255,0.18)';
         ctx.beginPath();
@@ -306,23 +404,22 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
         }
         ctx.stroke();
 
+        // Pixel-art 1.21 Heavy Core Mace diving down parabola
         const mx = gx + cyc * gw;
         const my = gy + cyc * cyc * gh;
-        ctx.fillStyle = cyc > 0.76 ? '#EF4444' : '#FAFAFA';
-        ctx.beginPath();
-        ctx.arc(mx, my, compact ? 6 : 8, 0, Math.PI * 2);
-        ctx.fill();
+        drawPixelMatrix(ctx, MACE_SPRITE, MACE_PALETTE, mx, my - 8, compact ? 3 : 4);
+
         if (cyc > 0.76) {
-          const r = ((cyc - 0.76) / 0.24) * (compact ? 38 : 52);
-          ctx.strokeStyle = `rgba(239,68,68,${(1 - r / (compact ? 38 : 52)).toFixed(2)})`;
-          ctx.lineWidth = 2;
+          const r = ((cyc - 0.76) / 0.24) * (compact ? 38 : 54);
+          ctx.strokeStyle = `rgba(239,68,68,${(1 - r / (compact ? 38 : 54)).toFixed(2)})`;
+          ctx.lineWidth = 2.2;
           ctx.beginPath();
           ctx.arc(gx + gw, gy + gh, r, Math.PI, Math.PI * 2);
           ctx.stroke();
         }
-        drawText(compact ? 'SMASH ARC' : '1.21+ FALL-SMASH ARC', gx + gw * 0.5, gy + gh + 22, '#FAFAFA', 'center');
+        drawText(compact ? '1.21+ SMASH' : '1.21+ FALL-SMASH ARC', gx + gw * 0.5, gy + gh + 22, '#FAFAFA', 'center');
 
-        const bx = compact ? w * 0.6 : w * 0.66;
+        const bx = compact ? w * 0.6 : w * 0.64;
         const bw = w - bx - padX;
         if (bw > 70) {
           drawText(compact ? 'SWAP Δ (ms)' : 'SWAP TIMING Δ (ms)', bx, gy - 14, '#FAFAFA');
@@ -338,22 +435,20 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
           drawText(compact ? 'VAR 0.8ms FLAG' : 'VAR 0.8ms • AUTO-SWAP FLAG', bx, gy + gh + 22, '#EF4444');
         }
       } else if (st === 3) {
-        // 4. ReachA / HitboxA / WallHitA: Interactive Eye-Height Raycast Simulator
-        const panelW = wide ? 268 : 0;
-        const stageW = wide ? w - panelW - padX * 2 - 28 : w - padX * 2;
-        const pxPerBlock = Math.min((stageW - (compact ? 42 : 76)) / 4.05, wide ? 166 : 120);
+        // 4. ReachA / HitboxA / WallHitA: F3+B Wall Occlusion Raycast Simulator
+        const stageW = w - padX * 2;
+        const pxPerBlock = Math.min((stageW - (compact ? 42 : 80)) / 4.05, 165);
         const totalSpan = pxPerBlock * 4;
-        const ax = wide ? padX + 26 + (stageW - totalSpan - 52) * 0.5 : padX + (compact ? 20 : 34);
+        const ax = padX + (stageW - totalSpan - 20) * 0.5;
         const crouch = Math.sin(t * 2.1) > 0.15;
         const eyeOffset = crouch ? 30 : 52;
-        const groundY = h - (compact ? 60 : 66);
+        const groundY = h - (compact ? 58 : 64);
         const eyeY = groundY - 38 - eyeOffset;
 
-        // Floor baseline & reach ruler ticks
         ctx.strokeStyle = 'rgba(255,255,255,0.22)';
         ctx.beginPath();
         ctx.moveTo(ax, groundY);
-        ctx.lineTo(ax + pxPerBlock * 4.08, groundY);
+        ctx.lineTo(ax + pxPerBlock * 4.06, groundY);
         ctx.stroke();
 
         for (let b = 0; b <= 4; b++) {
@@ -366,10 +461,10 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
           drawText(compact ? `${b}b` : `${b}.00b`, rx, groundY + 22, b === 3 ? '#10B981' : '#A1A1AA', 'center');
         }
 
-        // Attacker Minecraft-inspired torso + head silhouette
+        // Attacker Minecraft pixel torso + head
         const torsoTop = eyeY + 10;
         ctx.fillStyle = '#27272A';
-        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.strokeStyle = 'rgba(255,255,255,0.38)';
         ctx.lineWidth = 1.2;
         ctx.fillRect(ax - 12, torsoTop, 24, groundY - torsoTop);
         ctx.strokeRect(ax - 12, torsoTop, 24, groundY - torsoTop);
@@ -378,15 +473,13 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
         ctx.fillStyle = '#FAFAFA';
         ctx.fillRect(ax + 5, eyeY - 3, 5, 5);
 
-        // Optional wall occlusion block at 1.85b
         const wallX = ax + pxPerBlock * 1.85;
         if (wall) {
           const wallW = compact ? 24 : 36;
-          ctx.fillStyle = 'rgba(63,63,70,0.92)';
+          ctx.fillStyle = 'rgba(63,63,70,0.94)';
           ctx.fillRect(wallX - wallW / 2, groundY - 140, wallW, 140);
           ctx.strokeStyle = '#A1A1AA';
           ctx.strokeRect(wallX - wallW / 2, groundY - 140, wallW, 140);
-          // Subtle brick seam lines
           ctx.strokeStyle = 'rgba(255,255,255,0.12)';
           ctx.beginPath();
           for (let wy = groundY - 112; wy < groundY; wy += 28) {
@@ -397,7 +490,6 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
           drawText('WALL BLOCK', wallX, groundY - 155, '#FAFAFA', 'center');
         }
 
-        // Target silhouette positioned by interactive simReach slider
         const tx = ax + reach * pxPerBlock;
         const breached = reach > 3.005 || wall;
         const targetColor = breached ? '#EF4444' : '#10B981';
@@ -406,13 +498,11 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
         ctx.strokeRect(tx - 16, groundY - 108, 32, 108);
         ctx.fillStyle = breached ? 'rgba(220,38,38,0.12)' : 'rgba(16,185,129,0.1)';
         ctx.fillRect(tx - 16, groundY - 108, 32, 108);
-        // F3+B eye line inside target hitbox
         ctx.beginPath();
         ctx.moveTo(tx - 16, groundY - 92);
         ctx.lineTo(tx + 16, groundY - 92);
         ctx.stroke();
 
-        // Raycast laser beam
         ctx.strokeStyle = targetColor;
         ctx.lineWidth = 2.6;
         ctx.beginPath();
@@ -420,7 +510,6 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
         ctx.lineTo(tx - 16, eyeY);
         ctx.stroke();
 
-        // Hit intersection dot
         ctx.fillStyle = targetColor;
         ctx.beginPath();
         ctx.arc(wall ? wallX : tx - 16, eyeY, 5.5, 0, Math.PI * 2);
@@ -435,57 +524,16 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
               ? `REACH ${reach.toFixed(2)}b > 3.00b`
               : `REACH VIOLATION • ${reach.toFixed(2)}b > 3.00b`
             : `VALID REACH • ${reach.toFixed(2)}b ≤ 3.00b`;
-        drawText(verdict, wide ? ax + totalSpan * 0.5 : w * 0.5, 36, targetColor, 'center');
+        drawText(verdict, w * 0.5, 34, targetColor, 'center');
         drawText(
           compact ? (crouch ? 'POSE: CROUCH' : 'POSE: STAND') : crouch ? 'POSE: CROUCH (2-TICK INTERP)' : 'POSE: STAND (2-TICK INTERP)',
           ax,
-          62,
+          58,
           '#A1A1AA',
         );
-
-        // Wide Desktop Right-Side Telemetry Readout Box
-        if (wide) {
-          const px = w - padX - panelW;
-          const py = 36;
-          const ph = h - 72;
-          ctx.fillStyle = '#111114';
-          ctx.fillRect(px, py, panelW, ph);
-          ctx.strokeStyle = 'rgba(255,255,255,0.12)';
-          ctx.lineWidth = 1;
-          ctx.strokeRect(px, py, panelW, ph);
-
-          drawText('RAYCAST TELEMETRY', px + 20, py + 28, '#FAFAFA', 'left', 11);
-          ctx.strokeStyle = 'rgba(255,255,255,0.1)';
-          ctx.beginPath();
-          ctx.moveTo(px + 20, py + 44);
-          ctx.lineTo(px + panelW - 20, py + 44);
-          ctx.stroke();
-
-          const delta = reach - 3.0;
-          const rows = [
-            { k: 'DISTANCE', v: `${reach.toFixed(2)}b`, c: reach > 3.005 ? '#EF4444' : '#10B981' },
-            { k: 'VANILLA LIMIT', v: '3.00b', c: '#FAFAFA' },
-            { k: 'OVERAGE Δ', v: `${delta >= 0 ? '+' : ''}${delta.toFixed(2)}b`, c: delta > 0.005 ? '#EF4444' : '#10B981' },
-            { k: 'EYE HEIGHT', v: crouch ? '1.27m (CROUCH)' : '1.62m (STAND)', c: '#A1A1AA' },
-            { k: 'OCCLUSION', v: wall ? 'WALL BLOCKED' : 'LINE CLEAR', c: wall ? '#EF4444' : '#10B981' },
-            { k: 'VERDICT', v: breached ? 'FLAG / CANCEL' : 'PASS', c: targetColor },
-          ];
-          rows.forEach((r, idx) => {
-            const ry = py + 76 + idx * 38;
-            drawText(r.k, px + 20, ry, '#71717A', 'left', 10);
-            drawText(r.v, px + panelW - 20, ry, r.c, 'right', 11);
-            if (idx < rows.length - 1) {
-              ctx.strokeStyle = 'rgba(255,255,255,0.06)';
-              ctx.beginPath();
-              ctx.moveTo(px + 20, ry + 19);
-              ctx.lineTo(px + panelW - 20, ry + 19);
-              ctx.stroke();
-            }
-          });
-        }
       } else {
-        // 5. AutoClickerA / AutoTotemA: Organic Butterfly vs Uniform RNG Macro Histogram
-        const top = compact ? 54 : 62;
+        // 5. AutoClickerA / AutoTotemA: Pixel-Art Totem + Organic Butterfly vs RNG Histogram
+        const top = compact ? 58 : 66;
         const bottom = h - (compact ? 58 : 66);
         const chartH = bottom - top;
         const midX = w * 0.5;
@@ -496,22 +544,25 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
         ctx.lineTo(midX, bottom);
         ctx.stroke();
 
+        // Crisp pixel-art Totem of Undying emblem perched at center top divider
+        drawPixelMatrix(ctx, TOTEM_SPRITE, TOTEM_PALETTE, midX, 28, compact ? 3 : 3.5);
+
         drawText(
-          compact ? 'BUTTERFLY • EXEMPT' : 'BUTTERFLY / DRAG CLICK  •  EXEMPT',
+          compact ? 'BUTTERFLY • EXEMPT' : 'BUTTERFLY / DRAG • EXEMPT',
           padX,
-          top - 22,
+          top - 16,
           '#10B981',
         );
         drawText(
-          compact ? 'RNG MACRO • ALERT' : 'UNIFORM / TRIANGULAR RNG  •  ALERT',
-          midX + (compact ? 10 : 20),
-          top - 22,
+          compact ? 'RNG MACRO • ALERT' : 'UNIFORM / TRI RNG • ALERT',
+          midX + (compact ? 10 : 18),
+          top - 16,
           '#EF4444',
         );
 
-        const bars = compact ? 10 : 12;
+        const bars = compact ? 9 : 12;
         const gap = compact ? 4 : 6;
-        const halfW = midX - padX - (compact ? 10 : 20);
+        const halfW = midX - padX - (compact ? 10 : 18);
         const barW = Math.max(5, (halfW - (bars - 1) * gap) / bars);
 
         for (let i = 0; i < bars; i++) {
@@ -523,16 +574,14 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
         }
 
         for (let i = 0; i < bars; i++) {
-          const x = midX + (compact ? 10 : 20) + i * (barW + gap);
+          const x = midX + (compact ? 10 : 18) + i * (barW + gap);
           const bh = (0.72 + Math.sin(t * 9 + i * 0.35) * 0.035) * chartH;
           ctx.fillStyle = '#DC2626';
           ctx.fillRect(x, bottom - bh, barW, bh);
         }
 
         drawText(
-          compact
-            ? 'TOTEM & SHIELD GUARDS: ACTIVE'
-            : 'OFFHAND TOTEM GUARD: ACTIVE    •    SHIELD-ATTACK GUARD: ACTIVE',
+          compact ? 'TOTEM & SHIELD GUARDS: ACTIVE' : 'OFFHAND TOTEM GUARD • SHIELD-ATTACK GUARD: ACTIVE',
           w * 0.5,
           bottom + 28,
           '#FAFAFA',
@@ -554,7 +603,7 @@ export const CombatVisualizerCanvas: React.FC<CombatVisualizerCanvasProps> = ({
     <canvas
       ref={canvasRef}
       className="block w-full h-full"
-      aria-label="Live VNIAC Combat Detection Oscilloscope"
+      aria-label="Live VNIAC Combat Detection Visualizer"
     />
   );
 };

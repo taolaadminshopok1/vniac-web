@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import React, { useRef, useState } from 'react';
+import { AnimatePresence, motion, useScroll, useTransform } from 'framer-motion';
 import { CombatVisualizerCanvas } from './CombatVisualizerCanvas';
+import { MaskedHeadline } from './MaskedHeadline';
 import { SpotlightCard } from './SpotlightCard';
 import { COMBAT_STEPS } from '../data/vniacData';
 import { playTabSelect, playUiTick } from '../utils/soundEngine';
@@ -12,55 +13,67 @@ interface ChapterCombatDioramaProps {
 }
 
 const TABS = [
-  { id: 'aim', short: 'AimA–D', sub: 'GCD 64T' },
-  { id: 'crystal', short: 'CrystalAuraA', sub: 'Bù Ping' },
-  { id: 'mace', short: 'MaceSwapA', sub: '1.21+' },
-  { id: 'reach', short: 'Reach / WallHit', sub: 'Simulator' },
-  { id: 'click', short: 'Click / Totem', sub: 'RNG Exempt' },
+  { id: 'aim', short: 'AimA–D', sub: 'GCD 64T', sprt: 99.4, fp: 0.08, ticks: 64 },
+  { id: 'crystal', short: 'CrystalAuraA', sub: 'Bù Ping', sprt: 97.8, fp: 0.14, ticks: 48 },
+  { id: 'mace', short: 'MaceSwapA', sub: '1.21+', sprt: 96.2, fp: 0.19, ticks: 32 },
+  { id: 'reach', short: 'Reach / Hitbox', sub: 'WallHit', sprt: 99.8, fp: 0.02, ticks: 16 },
+  { id: 'click', short: 'Clicker / Totem', sub: 'Exempt', sprt: 98.1, fp: 0.11, ticks: 64 },
 ];
 
 /**
- * Chapter 2: High-DPI Live Telemetry Oscilloscope replacing primitive 3D sculpting.
- * Includes `layoutId` spring tabs + interactive Reach/WallHit simulator controls.
+ * Chapter 2 (COMBAT ENGINE): Interactive split showcase driving a 60fps pixel-art
+ * Minecraft PvP Canvas visualizer paired with live SPRT probability meters.
  */
 export const ChapterCombatDiorama: React.FC<ChapterCombatDioramaProps> = ({
   onOpenSpecs,
 }) => {
+  const sectionRef = useRef<HTMLElement>(null);
   const [step, setStep] = useState(0);
   const [simReach, setSimReach] = useState(3.42);
   const [wallEnabled, setWallEnabled] = useState(true);
   const active = COMBAT_STEPS[step] ?? COMBAT_STEPS[0];
+  const meta = TABS[step] ?? TABS[0];
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start end', 'end start'],
+  });
+  const stageY = useTransform(scrollYProgress, [0, 1], [18, -18]);
+
+  const dynamicSprt =
+    step === 3
+      ? wallEnabled
+        ? 99.9
+        : simReach > 3.005
+          ? Math.min(99.8, 72 + (simReach - 3.0) * 42)
+          : Math.max(4.2, (simReach - 2.5) * 18)
+      : meta.sprt;
+  const isFlagging = step !== 3 || wallEnabled || simReach > 3.005;
 
   return (
     <section
       id="combat"
+      ref={sectionRef}
       className="relative scroll-mt-16 bg-[#09090B] text-[#FAFAFA] border-b border-white/[0.08] py-12 sm:py-16 overflow-x-clip"
     >
       <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
-        {/* Scroll-linked masked reveal header */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.65, ease: EXPO_OUT }}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-5"
-        >
+        <div className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-5">
           <div>
             <div className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#EF4444]">
-              02 / REAL-TIME TELEMETRY OSCILLOSCOPE
+              02 / COMBAT ENGINE
             </div>
-            <h2 className="mt-1.5 font-arch text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.035em] leading-[1.06]">
+            <MaskedHeadline className="mt-1.5 font-arch text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.035em] leading-[1.08]">
               Mô Phỏng Kiểm Tra Combat Trực Tiếp
-            </h2>
+            </MaskedHeadline>
           </div>
           <div className="font-mono text-xs text-[#A1A1AA] uppercase tracking-[0.14em]">
             LATENCY <span className="text-[#10B981]">0.02ms</span> • 12 ACTIVE CHECKS
           </div>
-        </motion.div>
+        </div>
 
-        {/* `layoutId` spring-driven sliding tab bar */}
+        {/* `layoutId` spring-animated sliding tab pills */}
         <div
-          className="mb-4 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar border-b border-white/[0.08]"
+          className="mb-5 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar border-b border-white/[0.08]"
           role="tablist"
           aria-label="Combat detection checks"
         >
@@ -98,122 +111,162 @@ export const ChapterCombatDiorama: React.FC<ChapterCombatDioramaProps> = ({
           })}
         </div>
 
-        {/* High-DPI Canvas 2D Visualizer inside Elevated Specular Frame */}
-        <SpotlightCard className="rounded-3xl">
-          <div className="relative w-full h-[300px] sm:h-[340px] lg:h-[370px]">
-            <CombatVisualizerCanvas
-              step={step}
-              simReach={simReach}
-              wallEnabled={wallEnabled}
-            />
-          </div>
+        {/* Interactive Split Showcase: Canvas Left + Live SPRT Meters Right */}
+        <motion.div
+          style={{ y: stageY }}
+          className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch"
+        >
+          <SpotlightCard className="lg:col-span-8 rounded-3xl flex flex-col">
+            <div className="relative w-full h-[300px] sm:h-[340px] lg:h-[375px] flex-1">
+              <CombatVisualizerCanvas
+                step={step}
+                simReach={simReach}
+                wallEnabled={wallEnabled}
+              />
+            </div>
 
-          {/* Interactive Reach/WallHit Simulator Toolbar (only shown on step 3) */}
-          <AnimatePresence>
-            {step === 3 && (
-              <motion.div
-                initial={{ height: 0, opacity: 0 }}
-                animate={{ height: 'auto', opacity: 1 }}
-                exit={{ height: 0, opacity: 0 }}
-                transition={{ duration: 0.25, ease: EXPO_OUT }}
-                className="overflow-hidden border-t border-white/[0.08] bg-[#18181C]/70"
-              >
-                <div className="px-5 sm:px-7 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 font-mono text-xs">
-                  <div className="flex items-center gap-4 flex-1 max-w-md">
-                    <label htmlFor="reach-sim" className="text-[#A1A1AA] shrink-0">
-                      Khoảng cách đánh
-                    </label>
-                    <input
-                      id="reach-sim"
-                      type="range"
-                      min={2.5}
-                      max={4.0}
-                      step={0.02}
-                      value={simReach}
-                      onChange={(e) => setSimReach(Number(e.target.value))}
-                      className="vniac-slider flex-1"
-                    />
-                    <span
-                      className={`w-12 text-right font-semibold ${
-                        simReach > 3.005 ? 'text-[#EF4444]' : 'text-[#10B981]'
+            <AnimatePresence>
+              {step === 3 && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.25, ease: EXPO_OUT }}
+                  className="overflow-hidden border-t border-white/[0.08] bg-[#18181C]/70"
+                >
+                  <div className="px-5 py-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3 font-mono text-xs">
+                    <div className="flex items-center gap-3 flex-1 max-w-md">
+                      <label htmlFor="reach-sim" className="text-[#A1A1AA] shrink-0">
+                        Tầm đánh
+                      </label>
+                      <input
+                        id="reach-sim"
+                        type="range"
+                        min={2.5}
+                        max={4.0}
+                        step={0.02}
+                        value={simReach}
+                        onChange={(e) => setSimReach(Number(e.target.value))}
+                        className="vniac-slider flex-1"
+                      />
+                      <span
+                        className={`w-12 text-right font-semibold ${
+                          simReach > 3.005 ? 'text-[#EF4444]' : 'text-[#10B981]'
+                        }`}
+                      >
+                        {simReach.toFixed(2)}b
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playTabSelect();
+                        setWallEnabled((v) => !v);
+                      }}
+                      className={`self-start sm:self-auto rounded-full px-4 py-1.5 border text-[11px] uppercase tracking-[0.12em] transition-colors ${
+                        wallEnabled
+                          ? 'bg-[#DC2626]/20 border-[#DC2626] text-[#EF4444]'
+                          : 'bg-white/5 border-white/15 text-[#A1A1AA]'
                       }`}
                     >
-                      {simReach.toFixed(2)}b
-                    </span>
+                      Tường cản: {wallEnabled ? 'ON' : 'OFF'}
+                    </button>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      playTabSelect();
-                      setWallEnabled((v) => !v);
-                    }}
-                    className={`self-start sm:self-auto rounded-full px-4 py-1.5 border text-[11px] uppercase tracking-[0.12em] transition-colors ${
-                      wallEnabled
-                        ? 'bg-[#DC2626]/20 border-[#DC2626] text-[#EF4444]'
-                        : 'bg-white/5 border-white/15 text-[#A1A1AA]'
-                    }`}
-                  >
-                    Tường cản: {wallEnabled ? 'ON' : 'OFF'}
-                  </button>
-                </div>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </SpotlightCard>
-
-        {/* Clean Specs Strip Below Stage */}
-        <div className="mt-4 pt-4 border-t border-white/[0.08] grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
-          <div className="lg:col-span-7">
-            <AnimatePresence mode="wait">
-              <motion.div
-                key={active.id}
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.22, ease: EXPO_OUT }}
-              >
-                <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[#FAFAFA]">
-                  {active.title}
-                </h3>
-                <p className="mt-2 text-sm text-[#A1A1AA] leading-relaxed max-w-2xl">
-                  {active.summary}
-                </p>
-              </motion.div>
+                </motion.div>
+              )}
             </AnimatePresence>
-          </div>
+          </SpotlightCard>
 
-          <div className="lg:col-span-5 flex flex-wrap lg:justify-end items-center gap-2.5">
-            {active.telemetry.map((tm) => (
-              <div
-                key={tm.label}
-                className="px-3 py-1.5 rounded-lg border border-white/[0.1] bg-[#111114] font-mono text-[10px]"
-              >
-                <span className="text-[#A1A1AA] mr-1.5">{tm.label}</span>
-                <span
-                  className={
-                    tm.tone === 'crimson'
-                      ? 'text-[#EF4444]'
-                      : tm.tone === 'ok'
-                        ? 'text-[#10B981]'
-                        : 'text-[#FAFAFA]'
-                  }
+          {/* Right Split Panel: Check Breakdown + Live SPRT Probability Meters */}
+          <SpotlightCard className="lg:col-span-4 rounded-3xl p-5 sm:p-6 flex flex-col justify-between gap-5">
+            <div>
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={active.id}
+                  initial={{ opacity: 0, y: 6 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -4 }}
+                  transition={{ duration: 0.22, ease: EXPO_OUT }}
                 >
-                  {tm.value}
+                  <div className="font-mono text-[10px] uppercase tracking-[0.18em] text-[#EF4444]">
+                    {active.badge} • {active.code}
+                  </div>
+                  <h3 className="mt-2 text-lg sm:text-xl font-bold tracking-tight text-[#FAFAFA] leading-snug">
+                    {active.title}
+                  </h3>
+                  <p className="mt-2 text-xs sm:text-sm text-[#A1A1AA] leading-relaxed">
+                    {active.summary}
+                  </p>
+                </motion.div>
+              </AnimatePresence>
+            </div>
+
+            {/* Live SPRT Statistical Probability Meters */}
+            <div className="space-y-3.5 pt-4 border-t border-white/[0.08] font-mono text-[11px]">
+              <div className="flex items-center justify-between text-[10px] uppercase tracking-[0.16em] text-[#A1A1AA]">
+                <span>SPRT ENGINE METERS</span>
+                <span className={isFlagging ? 'text-[#EF4444]' : 'text-[#10B981]'}>
+                  {isFlagging ? 'THRESHOLD HIT' : 'NORMAL'}
                 </span>
               </div>
-            ))}
+
+              <div className="space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-[#A1A1AA]">H₁ Confidence</span>
+                  <span className={isFlagging ? 'text-[#EF4444] font-semibold' : 'text-[#10B981] font-semibold'}>
+                    {dynamicSprt.toFixed(1)}%
+                  </span>
+                </div>
+                <div className="h-2 rounded-sm bg-white/[0.07] overflow-hidden">
+                  <motion.div
+                    animate={{ width: `${dynamicSprt}%` }}
+                    transition={TACTILE_SPRING}
+                    className={`h-full ${isFlagging ? 'bg-[#DC2626]' : 'bg-[#10B981]'}`}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-[#A1A1AA]">False-Positive α</span>
+                  <span className="text-[#10B981]">{meta.fp.toFixed(2)}%</span>
+                </div>
+                <div className="h-1.5 rounded-sm bg-white/[0.07] overflow-hidden">
+                  <motion.div
+                    animate={{ width: `${Math.min(100, meta.fp * 140)}%` }}
+                    transition={TACTILE_SPRING}
+                    className="h-full bg-[#10B981]"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <div className="flex justify-between">
+                  <span className="text-[#A1A1AA]">Ring Window</span>
+                  <span className="text-[#FAFAFA]">{meta.ticks} / 64 ticks</span>
+                </div>
+                <div className="h-1.5 rounded-sm bg-white/[0.07] overflow-hidden">
+                  <motion.div
+                    animate={{ width: `${(meta.ticks / 64) * 100}%` }}
+                    transition={TACTILE_SPRING}
+                    className="h-full bg-[#FAFAFA]/80"
+                  />
+                </div>
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={() => {
                 playUiTick();
                 onOpenSpecs('checks');
               }}
-              className="btn-hairline rounded-full px-4 py-2 text-xs font-medium"
+              className="btn-hairline mt-2 w-full rounded-full px-4 py-2.5 text-xs font-medium"
             >
               Xem Danh Sách Check Đầy Đủ
             </button>
-          </div>
-        </div>
+          </SpotlightCard>
+        </motion.div>
       </div>
     </section>
   );
