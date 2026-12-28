@@ -1,27 +1,28 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { motion } from 'framer-motion';
+import React, { useRef, useState } from 'react';
+import { motion, useScroll, useTransform } from 'framer-motion';
 import { ArrowUpRight, Crosshair } from 'lucide-react';
-import { AegisBeacon3D } from '../three/AegisBeacon3D';
+import { ShaderField } from './ShaderField';
+import { AegisCoreVisual } from './AegisCoreVisual';
 import { DotMatrixText } from './DotMatrixText';
-import { useSectionVisible } from './useSectionVisible';
-import {
-  WebGLErrorBoundary,
-  WebGLFallback,
-  isWebGLAvailable,
-} from './WebGLFallback';
 import { RELEASES_URL } from '../data/vniacData';
 import { playAegisLock, playUiTick } from '../utils/soundEngine';
+import { EXPO_OUT } from '../utils/motion';
 
 /**
- * Chapter 1 (Hero): Strict Zero-Overlap Architectural Split Stage.
- * Left column holds copy, actions & dot-matrix specs. Right box holds unobstructed AegisBeacon3D.
+ * Chapter 1 (Hero): Full-bleed GLSL WebGL atmospheric shader + masked headline reveals
+ * + scroll-driven parallax depth + strict zero-overlap CSS 3D Aegis Core visual.
  */
 export const ChapterAegis: React.FC = () => {
   const sectionRef = useRef<HTMLElement>(null);
-  const isVisible = useSectionVisible(sectionRef, '220px 0px', true);
-  const webglOk = useMemo(() => isWebGLAvailable(), []);
   const [scanned, setScanned] = useState(false);
   const [flagCount, setFlagCount] = useState(0);
+
+  const { scrollYProgress } = useScroll({
+    target: sectionRef,
+    offset: ['start start', 'end start'],
+  });
+  const visualY = useTransform(scrollYProgress, [0, 1], [0, 64]);
+  const textY = useTransform(scrollYProgress, [0, 1], [0, -28]);
 
   const handleScanToggle = () => {
     const next = !scanned;
@@ -30,113 +31,99 @@ export const ChapterAegis: React.FC = () => {
     playAegisLock(next);
   };
 
+  const headlineLines = ['Bảo Vệ PvP', 'Ở Tầng Mã Máy.'];
+
   return (
     <section
       id="aegis"
       ref={sectionRef}
-      className="relative min-h-screen w-full bg-[#09090B] text-[#F4F2ED] border-b border-white/[0.08] overflow-x-clip flex flex-col justify-center"
-      style={{
-        background:
-          'radial-gradient(ellipse 65% 60% at 72% 46%, rgba(127, 18, 18, 0.28) 0%, rgba(17, 17, 21, 0.96) 52%, #09090B 100%)',
-      }}
+      className="relative min-h-screen w-full bg-[#09090B] text-[#FAFAFA] border-b border-white/[0.08] overflow-x-clip flex items-center"
     >
-      <div className="absolute inset-0 anodized-grain" />
+      {/* Full-bleed GLSL WebGL atmospheric light-field background */}
+      <div className="absolute inset-0 z-0">
+        <ShaderField intensity={scanned ? 1 : 0} />
+      </div>
+      <div className="absolute inset-0 anodized-grain z-[1]" />
 
-      {/* Subtle architectural edge-to-edge backdrop header behind grid */}
+      {/* Subtle architectural display watermark */}
       <div
-        className="absolute inset-x-0 bottom-0 flex justify-center overflow-hidden opacity-[0.04]"
         aria-hidden="true"
+        className="absolute inset-x-0 bottom-0 flex justify-center overflow-hidden opacity-[0.035] z-[1] pointer-events-none"
       >
-        <span className="backdrop-display text-[26vw] text-[#F4F2ED]">
-          VNIAC
-        </span>
+        <span className="backdrop-display text-[25vw] text-[#FAFAFA]">VNIAC</span>
       </div>
 
-      <div className="relative z-10 max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-12 pt-24 pb-12 lg:py-24">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-          {/* Dedicated 3D Stage Box (First on mobile, Right on desktop) */}
-          <div className="order-1 lg:order-2 lg:col-span-7">
-            <div className="relative w-full h-[340px] sm:h-[460px] lg:h-[620px] rounded-3xl border border-white/[0.08] bg-[#0D0D11]/70 overflow-hidden shadow-[0_32px_90px_rgba(0,0,0,0.65)]">
-              {/* Minimal corner coordinate markers inside stage perimeter */}
-              <div className="absolute top-4 left-5 z-10 font-mono text-[10px] uppercase tracking-[0.2em] text-[#F4F2ED]/45 pointer-events-none">
-                01 / AEGIS BEACON CORE
-              </div>
-              <div className="absolute top-4 right-5 z-10 font-mono text-[10px] uppercase tracking-[0.18em] flex items-center gap-2 pointer-events-none">
-                <span
-                  className={`w-1.5 h-1.5 rounded-full ${
-                    scanned ? 'bg-[#EF4444]' : 'bg-[#10B981]'
-                  }`}
-                />
-                <span className={scanned ? 'text-[#EF4444]' : 'text-[#F4F2ED]/55'}>
-                  {scanned ? `SPRT LOCKED • FLAGS +${flagCount}` : 'ARMED • 20 TPS'}
-                </span>
-              </div>
-
-              {webglOk && isVisible ? (
-                <WebGLErrorBoundary
-                  fallback={
-                    <WebGLFallback
-                      variant="sentinel"
-                      label="AEGIS BEACON CORE"
-                      readout="0 GC"
-                    />
-                  }
-                >
-                  <AegisBeacon3D active={isVisible} scanned={scanned} />
-                </WebGLErrorBoundary>
-              ) : (
-                <WebGLFallback
-                  variant="sentinel"
-                  label="AEGIS BEACON CORE"
-                  readout="0 GC"
-                />
-              )}
-
-              <div className="absolute bottom-4 left-5 right-5 z-10 flex items-center justify-between font-mono text-[10px] uppercase tracking-[0.18em] text-[#F4F2ED]/40 pointer-events-none">
-                <span>64-TICK ZERO-GC RING</span>
-                <span>{scanned ? 'F3+B CAGE ACTIVE' : 'MOVE TO ORBIT'}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Dedicated Editorial Column (Zero overlap with 3D geometry) */}
+      <div className="relative z-10 max-w-[1440px] w-full mx-auto px-5 sm:px-8 lg:px-12 pt-24 pb-14 lg:py-24">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+          {/* Dedicated Editorial Column with Masked Line-by-Line Reveals */}
           <motion.div
-            initial={{ opacity: 0, y: 18 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+            style={{ y: textY }}
             className="order-2 lg:order-1 lg:col-span-5 flex flex-col justify-center"
           >
-            <div className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#EF4444] font-medium">
+            <motion.div
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, ease: EXPO_OUT }}
+              className="font-mono text-[10px] sm:text-[10.5px] uppercase tracking-[0.14em] text-[#EF4444] font-medium sm:whitespace-nowrap"
+            >
               VNIAC v2.2.0 • JAVA 21+ • PAPER / PURPUR / FOLIA 1.20–1.21.11+
-            </div>
+            </motion.div>
 
-            <h1 className="mt-4 font-arch text-4xl sm:text-5xl xl:text-[56px] font-bold tracking-[-0.03em] leading-[1.06] text-[#F4F2ED]">
-              Bảo Vệ PvP Ở Tầng Mã Máy.
+            <h1 className="mt-4 font-arch text-4xl sm:text-5xl xl:text-[58px] font-bold tracking-[-0.04em] leading-[1.02] text-[#FAFAFA]">
+              {headlineLines.map((line, i) => (
+                <span key={line} className="block overflow-hidden pb-1">
+                  <motion.span
+                    className="block"
+                    initial={{ y: '110%' }}
+                    animate={{ y: '0%' }}
+                    transition={{
+                      duration: 0.78,
+                      delay: 0.08 + i * 0.09,
+                      ease: EXPO_OUT,
+                    }}
+                  >
+                    {line}
+                  </motion.span>
+                </span>
+              ))}
             </h1>
 
-            <p className="mt-5 text-sm sm:text-base text-[#F4F2ED]/72 leading-relaxed max-w-lg">
+            <motion.p
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.24, ease: EXPO_OUT }}
+              className="mt-5 text-sm sm:text-base text-[#A1A1AA] leading-relaxed max-w-lg"
+            >
               Combat Anti-Cheat lõi Native Rust/JNI (
-              <span className="font-mono text-[#F4F2ED]">80.2 KB</span>). Bắt chuẩn từ Ghost tới Blatant — không tạo rác GC, không tụt TPS.
-            </p>
+              <span className="font-mono text-[#FAFAFA]">80.2 KB</span>). Bắt chuẩn từ Ghost tới Blatant — không tạo rác GC, giữ vững 20 TPS.
+            </motion.p>
 
-            {/* Tactile Interactive Trigger Button */}
-            <div className="mt-7 flex flex-wrap items-center gap-3">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.34, ease: EXPO_OUT }}
+              className="mt-7 flex flex-wrap items-center gap-3"
+            >
               <button
                 type="button"
                 onClick={handleScanToggle}
-                className={`rounded-full px-5 py-3 font-mono text-xs font-semibold uppercase tracking-[0.14em] inline-flex items-center gap-2 transition-all border ${
+                className={`rounded-full px-5 py-3 font-mono text-xs font-semibold uppercase tracking-[0.14em] inline-flex items-center gap-2 transition-all border active:scale-[0.97] ${
                   scanned
-                    ? 'bg-[#DC2626] border-[#EF4444] text-[#F4F2ED] shadow-[0_0_24px_rgba(220,38,38,0.45)]'
-                    : 'bg-[#18181D] border-[#DC2626]/70 text-[#F4F2ED] hover:bg-[#DC2626]'
+                    ? 'bg-[#DC2626] border-[#EF4444] text-[#FAFAFA] shadow-[0_0_26px_rgba(220,38,38,0.48)]'
+                    : 'bg-[#18181C] border-[#DC2626]/70 text-[#FAFAFA] hover:bg-[#DC2626]'
                 }`}
               >
                 <Crosshair className="w-4 h-4" />
-                <span>{scanned ? 'THU GỌN GIÁP (RESET)' : 'KÍCH HOẠT QUÉT (SCAN)'}</span>
+                <span>{scanned ? 'THU GỌN KHUNG (RESET)' : 'KÍCH HOẠT QUÉT (SCAN)'}</span>
               </button>
-            </div>
+            </motion.div>
 
-            {/* Primary & Secondary CTAs */}
-            <div className="mt-4 flex flex-wrap items-center gap-3">
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.65, delay: 0.42, ease: EXPO_OUT }}
+              className="mt-4 flex flex-wrap items-center gap-3"
+            >
               <button
                 type="button"
                 onClick={() => {
@@ -157,30 +144,70 @@ export const ChapterAegis: React.FC = () => {
                 <span>GitHub Releases</span>
                 <ArrowUpRight className="w-4 h-4" />
               </a>
-            </div>
+            </motion.div>
 
             {/* Architectural Dot-Matrix Telemetry Row */}
-            <div className="mt-10 pt-6 border-t border-white/[0.1] grid grid-cols-2 sm:grid-cols-4 gap-5">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.7, delay: 0.52, ease: EXPO_OUT }}
+              className="mt-10 pt-6 border-t border-white/[0.1] grid grid-cols-2 sm:flex sm:items-end sm:justify-between gap-x-5 gap-y-5"
+            >
               {[
                 { val: '80.2KB', label: 'NATIVE BIN' },
                 { val: '0 GC', label: 'HOT PATH' },
                 { val: '64T', label: 'RING CTX' },
                 { val: '20 TPS', label: 'STABILITY' },
               ].map((m) => (
-                <div key={m.label} className="space-y-1.5">
+                <div key={m.label} className="space-y-1.5 shrink-0">
                   <DotMatrixText
                     text={m.val}
-                    dotSize={2.6}
-                    gap={1.0}
-                    color={m.label === 'HOT PATH' && scanned ? '#EF4444' : '#F4F2ED'}
-                    dimColor="rgba(244,242,237,0.08)"
+                    dotSize={2.4}
+                    gap={0.9}
+                    color={m.label === 'HOT PATH' && scanned ? '#EF4444' : '#FAFAFA'}
+                    dimColor="rgba(250,250,250,0.09)"
                     glow={false}
                   />
-                  <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-[#F4F2ED]/45">
+                  <div className="font-mono text-[9px] uppercase tracking-[0.18em] text-[#A1A1AA]">
                     {m.label}
                   </div>
                 </div>
               ))}
+            </motion.div>
+          </motion.div>
+
+          {/* Dedicated Unobstructed CSS 3D Stage */}
+          <motion.div
+            style={{ y: visualY }}
+            className="order-1 lg:order-2 lg:col-span-7"
+          >
+            <div className="relative w-full h-[360px] sm:h-[460px] lg:h-[580px] rounded-3xl border border-white/[0.1] bg-[#111114]/65 backdrop-blur-sm overflow-hidden shadow-[inset_0_1px_0_rgba(255,255,255,0.08),0_32px_90px_rgba(0,0,0,0.68)]">
+              <div className="absolute top-3.5 sm:top-4 left-4 sm:left-5 z-10 font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.14em] sm:tracking-[0.2em] text-[#A1A1AA] pointer-events-none whitespace-nowrap">
+                <span className="sm:hidden">01 / AEGIS CORE</span>
+                <span className="hidden sm:inline">01 / AEGIS BEACON CORE</span>
+              </div>
+              <div className="absolute top-3.5 sm:top-4 right-4 sm:right-5 z-10 font-mono text-[9px] sm:text-[10px] uppercase tracking-[0.12em] sm:tracking-[0.18em] flex items-center gap-1.5 sm:gap-2 pointer-events-none whitespace-nowrap">
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${
+                    scanned ? 'bg-[#EF4444]' : 'bg-[#10B981]'
+                  }`}
+                />
+                <span className={scanned ? 'text-[#EF4444]' : 'text-[#A1A1AA]'}>
+                  {scanned ? (
+                    <>
+                      <span className="sm:hidden">LOCKED • +{flagCount}</span>
+                      <span className="hidden sm:inline">SPRT LOCKED • +{flagCount}</span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="sm:hidden">ARMED</span>
+                      <span className="hidden sm:inline">ARMED • 20 TPS</span>
+                    </>
+                  )}
+                </span>
+              </div>
+
+              <AegisCoreVisual scanned={scanned} flagCount={flagCount} />
             </div>
           </motion.div>
         </div>

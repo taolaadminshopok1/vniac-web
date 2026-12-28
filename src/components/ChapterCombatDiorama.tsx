@@ -1,102 +1,70 @@
-import React, { useMemo, useRef, useState } from 'react';
+import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CombatDiorama3D } from '../three/CombatDiorama3D';
-import { useSectionVisible } from './useSectionVisible';
-import {
-  WebGLErrorBoundary,
-  WebGLFallback,
-  isWebGLAvailable,
-} from './WebGLFallback';
+import { CombatVisualizerCanvas } from './CombatVisualizerCanvas';
+import { SpotlightCard } from './SpotlightCard';
 import { COMBAT_STEPS } from '../data/vniacData';
 import { playTabSelect, playUiTick } from '../utils/soundEngine';
+import { EXPO_OUT, TACTILE_SPRING } from '../utils/motion';
 import type { SpecsTab } from './SpecsModal';
 
 interface ChapterCombatDioramaProps {
   onOpenSpecs: (tab: SpecsTab) => void;
 }
 
-const PILL_LABELS = [
-  { id: 'aim', short: 'AimA–D', sub: 'GCD & 64-Tick' },
+const TABS = [
+  { id: 'aim', short: 'AimA–D', sub: 'GCD 64T' },
   { id: 'crystal', short: 'CrystalAuraA', sub: 'Bù Ping' },
-  { id: 'mace', short: 'MaceSwapA', sub: 'Meta 1.21+' },
-  { id: 'reach', short: 'Reach / WallHit', sub: '2 Tầng' },
+  { id: 'mace', short: 'MaceSwapA', sub: '1.21+' },
+  { id: 'reach', short: 'Reach / WallHit', sub: 'Simulator' },
   { id: 'click', short: 'Click / Totem', sub: 'RNG Exempt' },
 ];
 
 /**
- * Chapter 2: Unobstructed 3D Isometric Minecraft Tactical Diorama Table
- * with clean pill switcher and specs strip strictly BELOW the stage.
+ * Chapter 2: High-DPI Live Telemetry Oscilloscope replacing primitive 3D sculpting.
+ * Includes `layoutId` spring tabs + interactive Reach/WallHit simulator controls.
  */
 export const ChapterCombatDiorama: React.FC<ChapterCombatDioramaProps> = ({
   onOpenSpecs,
 }) => {
-  const sectionRef = useRef<HTMLElement>(null);
-  const isVisible = useSectionVisible(sectionRef, '260px 0px', false);
-  const webglOk = useMemo(() => isWebGLAvailable(), []);
   const [step, setStep] = useState(0);
+  const [simReach, setSimReach] = useState(3.42);
+  const [wallEnabled, setWallEnabled] = useState(true);
   const active = COMBAT_STEPS[step] ?? COMBAT_STEPS[0];
 
   return (
     <section
       id="combat"
-      ref={sectionRef}
-      className="relative scroll-mt-16 bg-[#111115] text-[#F4F2ED] border-b border-white/[0.08] py-20 sm:py-24 overflow-x-clip"
+      className="relative scroll-mt-16 bg-[#09090B] text-[#FAFAFA] border-b border-white/[0.08] py-12 sm:py-16 overflow-x-clip"
     >
-      <div className="absolute inset-0 anodized-grain" />
-
-      <div className="relative z-10 max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
-        {/* Clean Header Row Outside 3D Stage */}
-        <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+      <div className="max-w-[1440px] mx-auto px-5 sm:px-8 lg:px-12">
+        {/* Scroll-linked masked reveal header */}
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.3 }}
+          transition={{ duration: 0.65, ease: EXPO_OUT }}
+          className="flex flex-col md:flex-row md:items-end justify-between gap-3 mb-5"
+        >
           <div>
             <div className="font-mono text-[10px] sm:text-[11px] uppercase tracking-[0.2em] text-[#EF4444]">
-              02 / HOLOGRAPHIC COMBAT DIORAMA
+              02 / REAL-TIME TELEMETRY OSCILLOSCOPE
             </div>
-            <h2 className="mt-2 font-arch text-3xl sm:text-4xl lg:text-5xl font-bold tracking-[-0.03em]">
-              Sa Bàn Kiểm Tra Chiến Đấu 3D
+            <h2 className="mt-1.5 font-arch text-3xl sm:text-4xl lg:text-[42px] font-bold tracking-[-0.035em] leading-[1.06]">
+              Mô Phỏng Kiểm Tra Combat Trực Tiếp
             </h2>
           </div>
-          <div className="font-mono text-xs text-[#F4F2ED]/55 uppercase tracking-[0.14em]">
-            LATENCY: <span className="text-[#10B981]">0.02ms</span> • 12 ACTIVE CHECKS
+          <div className="font-mono text-xs text-[#A1A1AA] uppercase tracking-[0.14em]">
+            LATENCY <span className="text-[#10B981]">0.02ms</span> • 12 ACTIVE CHECKS
           </div>
-        </div>
+        </motion.div>
 
-        {/* Dedicated Unobstructed 3D Diorama Stage */}
-        <div className="relative w-full h-[320px] sm:h-[440px] lg:h-[520px] rounded-3xl border border-white/[0.08] bg-[#0B0B0F] overflow-hidden shadow-[0_28px_80px_rgba(0,0,0,0.58)]">
-          <div className="absolute top-4 left-5 z-10 font-mono text-[10px] uppercase tracking-[0.2em] text-[#F4F2ED]/45 pointer-events-none">
-            {active.badge} / {active.code}
-          </div>
-          <div className="absolute top-4 right-5 z-10 font-mono text-[10px] uppercase tracking-[0.18em] text-[#EF4444] pointer-events-none">
-            3D VOXEL SIMULATION
-          </div>
-
-          {webglOk && isVisible ? (
-            <WebGLErrorBoundary
-              fallback={
-                <WebGLFallback
-                  variant="combat"
-                  label="COMBAT DIORAMA"
-                  readout={active.switchLabel}
-                />
-              }
-            >
-              <CombatDiorama3D active={isVisible} step={step} />
-            </WebGLErrorBoundary>
-          ) : (
-            <WebGLFallback
-              variant="combat"
-              label="COMBAT DIORAMA"
-              readout={active.switchLabel}
-            />
-          )}
-        </div>
-
-        {/* Clean Pill Tabs Strictly Below Stage */}
+        {/* `layoutId` spring-driven sliding tab bar */}
         <div
-          className="mt-6 flex items-center gap-2 overflow-x-auto pb-2 no-scrollbar"
+          className="mb-4 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar border-b border-white/[0.08]"
           role="tablist"
-          aria-label="Combat diorama modules"
+          aria-label="Combat detection checks"
         >
-          {PILL_LABELS.map((item, idx) => {
+          {TABS.map((item, idx) => {
             const isSelected = step === idx;
             return (
               <button
@@ -108,23 +76,93 @@ export const ChapterCombatDiorama: React.FC<ChapterCombatDioramaProps> = ({
                   playTabSelect();
                   setStep(idx);
                 }}
-                className={`shrink-0 rounded-full px-4 sm:px-5 py-2.5 border font-mono text-xs transition-all flex items-center gap-2 ${
+                className={`relative shrink-0 px-4 py-2.5 font-mono text-xs transition-colors flex items-center gap-2 whitespace-nowrap ${
                   isSelected
-                    ? 'bg-[#F4F2ED] text-[#09090B] border-[#F4F2ED] font-semibold'
-                    : 'bg-[#0D0D11] text-[#F4F2ED]/68 border-white/15 hover:border-white/40 hover:text-[#F4F2ED]'
+                    ? 'text-[#FAFAFA] font-semibold'
+                    : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
                 }`}
               >
+                {isSelected && (
+                  <motion.span
+                    layoutId="combat-active-tab"
+                    transition={TACTILE_SPRING}
+                    className="absolute inset-x-1 bottom-0 h-[2px] bg-[#DC2626]"
+                  />
+                )}
                 <span>{item.short}</span>
-                <span className={isSelected ? 'text-[#DC2626]' : 'text-[#F4F2ED]/35'}>
-                  • {item.sub}
+                <span className={isSelected ? 'text-[#EF4444]' : 'text-[#52525B]'}>
+                  {item.sub}
                 </span>
               </button>
             );
           })}
         </div>
 
-        {/* Clean Specs Strip Below Tabs */}
-        <div className="mt-4 pt-6 border-t border-white/[0.1] grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        {/* High-DPI Canvas 2D Visualizer inside Elevated Specular Frame */}
+        <SpotlightCard className="rounded-3xl">
+          <div className="relative w-full h-[300px] sm:h-[340px] lg:h-[370px]">
+            <CombatVisualizerCanvas
+              step={step}
+              simReach={simReach}
+              wallEnabled={wallEnabled}
+            />
+          </div>
+
+          {/* Interactive Reach/WallHit Simulator Toolbar (only shown on step 3) */}
+          <AnimatePresence>
+            {step === 3 && (
+              <motion.div
+                initial={{ height: 0, opacity: 0 }}
+                animate={{ height: 'auto', opacity: 1 }}
+                exit={{ height: 0, opacity: 0 }}
+                transition={{ duration: 0.25, ease: EXPO_OUT }}
+                className="overflow-hidden border-t border-white/[0.08] bg-[#18181C]/70"
+              >
+                <div className="px-5 sm:px-7 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4 font-mono text-xs">
+                  <div className="flex items-center gap-4 flex-1 max-w-md">
+                    <label htmlFor="reach-sim" className="text-[#A1A1AA] shrink-0">
+                      Khoảng cách đánh
+                    </label>
+                    <input
+                      id="reach-sim"
+                      type="range"
+                      min={2.5}
+                      max={4.0}
+                      step={0.02}
+                      value={simReach}
+                      onChange={(e) => setSimReach(Number(e.target.value))}
+                      className="vniac-slider flex-1"
+                    />
+                    <span
+                      className={`w-12 text-right font-semibold ${
+                        simReach > 3.005 ? 'text-[#EF4444]' : 'text-[#10B981]'
+                      }`}
+                    >
+                      {simReach.toFixed(2)}b
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playTabSelect();
+                      setWallEnabled((v) => !v);
+                    }}
+                    className={`self-start sm:self-auto rounded-full px-4 py-1.5 border text-[11px] uppercase tracking-[0.12em] transition-colors ${
+                      wallEnabled
+                        ? 'bg-[#DC2626]/20 border-[#DC2626] text-[#EF4444]'
+                        : 'bg-white/5 border-white/15 text-[#A1A1AA]'
+                    }`}
+                  >
+                    Tường cản: {wallEnabled ? 'ON' : 'OFF'}
+                  </button>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </SpotlightCard>
+
+        {/* Clean Specs Strip Below Stage */}
+        <div className="mt-4 pt-4 border-t border-white/[0.08] grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
           <div className="lg:col-span-7">
             <AnimatePresence mode="wait">
               <motion.div
@@ -132,12 +170,12 @@ export const ChapterCombatDiorama: React.FC<ChapterCombatDioramaProps> = ({
                 initial={{ opacity: 0, y: 8 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -6 }}
-                transition={{ duration: 0.2 }}
+                transition={{ duration: 0.22, ease: EXPO_OUT }}
               >
-                <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[#F4F2ED]">
+                <h3 className="text-xl sm:text-2xl font-bold tracking-tight text-[#FAFAFA]">
                   {active.title}
                 </h3>
-                <p className="mt-2 text-sm text-[#F4F2ED]/70 leading-relaxed max-w-2xl">
+                <p className="mt-2 text-sm text-[#A1A1AA] leading-relaxed max-w-2xl">
                   {active.summary}
                 </p>
               </motion.div>
@@ -148,16 +186,16 @@ export const ChapterCombatDiorama: React.FC<ChapterCombatDioramaProps> = ({
             {active.telemetry.map((tm) => (
               <div
                 key={tm.label}
-                className="px-3 py-1.5 rounded-lg border border-white/10 bg-[#0B0B0F] font-mono text-[10px]"
+                className="px-3 py-1.5 rounded-lg border border-white/[0.1] bg-[#111114] font-mono text-[10px]"
               >
-                <span className="text-[#F4F2ED]/45 mr-1.5">{tm.label}</span>
+                <span className="text-[#A1A1AA] mr-1.5">{tm.label}</span>
                 <span
                   className={
                     tm.tone === 'crimson'
                       ? 'text-[#EF4444]'
                       : tm.tone === 'ok'
                         ? 'text-[#10B981]'
-                        : 'text-[#F4F2ED]'
+                        : 'text-[#FAFAFA]'
                   }
                 >
                   {tm.value}

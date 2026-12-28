@@ -2,18 +2,47 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  --bg-base: #09090b;
+  --bg-elevated: #111114;
+  --bg-surface: #18181c;
+  --ink-primary: #fafafa;
+  --ink-secondary: #a1a1aa;
+  --border-specular: rgba(255, 255, 255, 0.1);
+  --crimson: #dc2626;
+  --crimson-bright: #ef4444;
+  --copper: #c86d2d;
+  --emerald: #10b981;
+  --alabaster: #f4f2ed;
+}
+
 @layer base {
   html {
-    background-color: #09090b;
-    color: #f4f2ed;
+    background-color: var(--bg-base);
+    color: var(--ink-primary);
     font-family: 'Inter', system-ui, -apple-system, sans-serif;
     overflow-x: clip;
   }
 
   body {
     overflow-x: clip;
-    background-color: #09090b;
+    background-color: var(--bg-base);
+    color: var(--ink-primary);
   }
+}
+
+/* Lenis smooth scroll recommendations */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+
+.lenis.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+
+.lenis.lenis-stopped {
+  overflow: hidden;
 }
 
 .font-arch {
@@ -22,7 +51,7 @@
 
 .backdrop-display {
   font-family: 'Anton', Impact, sans-serif;
-  line-height: 0.84;
+  line-height: 0.86;
   letter-spacing: -0.02em;
   text-transform: uppercase;
   user-select: none;
@@ -30,7 +59,7 @@
   white-space: nowrap;
 }
 
-/* Ultra-subtle sandblasted film grain */
+/* Subtle anodized grain */
 .anodized-grain {
   pointer-events: none;
   opacity: 0.032;
@@ -38,39 +67,62 @@
   background-size: 160px 160px;
 }
 
-/* Primary alabaster pill CTA */
+/* Elevated hardware card */
+.surface-card {
+  background-color: var(--bg-elevated);
+  border: 1px solid var(--border-specular);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+/* Specular pill CTA */
 .btn-alabaster {
-  background-color: #f4f2ed;
+  background-color: #fafafa;
   color: #09090b;
-  transition: background-color 180ms ease, transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 180ms ease;
+  transition: background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-alabaster:hover {
   background-color: #ffffff;
   transform: translateY(-1px);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.46);
 }
 
 .btn-alabaster:active {
-  transform: translateY(0) scale(0.985);
+  transform: scale(0.97);
 }
 
-/* Secondary architectural outline pill */
 .btn-hairline {
-  border: 1px solid rgba(244, 242, 237, 0.2);
-  background-color: rgba(17, 17, 21, 0.65);
-  color: #f4f2ed;
-  transition: border-color 180ms ease, background-color 180ms ease, transform 180ms ease;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background-color: rgba(24, 24, 28, 0.72);
+  color: #fafafa;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    background-color 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 160ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 .btn-hairline:hover {
-  border-color: rgba(244, 242, 237, 0.55);
-  background-color: rgba(244, 242, 237, 0.08);
+  border-color: rgba(255, 255, 255, 0.38);
+  background-color: rgba(255, 255, 255, 0.08);
   transform: translateY(-1px);
 }
 
-/* Tactical precision explode range slider */
+.btn-hairline:active {
+  transform: scale(0.97);
+}
+
+/* CSS 3D preserve utilities for layered tactile hardware */
+.scene-3d {
+  perspective: 1200px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+/* Precision range slider for exploded 5-layer stack & reach simulator */
 input[type='range'].vniac-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -87,18 +139,18 @@ input[type='range'].vniac-slider::-webkit-slider-runnable-track {
 input[type='range'].vniac-slider::-webkit-slider-thumb {
   -webkit-appearance: none;
   appearance: none;
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 2px;
-  background: #f4f2ed;
+  background: #fafafa;
   border: 2px solid #09090b;
-  box-shadow: 0 0 0 1px #dc2626, 0 4px 14px rgba(0, 0, 0, 0.6);
-  margin-top: -8px;
-  transition: transform 140ms ease;
+  box-shadow: 0 0 0 1px #dc2626, 0 4px 12px rgba(0, 0, 0, 0.65);
+  margin-top: -7px;
+  transition: transform 140ms cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 input[type='range'].vniac-slider::-webkit-slider-thumb:hover {
-  transform: scale(1.12);
+  transform: scale(1.16);
 }
 
 input[type='range'].vniac-slider::-moz-range-track {
@@ -107,14 +159,28 @@ input[type='range'].vniac-slider::-moz-range-track {
 }
 
 input[type='range'].vniac-slider::-moz-range-thumb {
-  width: 18px;
-  height: 18px;
+  width: 16px;
+  height: 16px;
   border-radius: 2px;
-  background: #f4f2ed;
+  background: #fafafa;
   border: 2px solid #09090b;
 }
 
-/* Hairline scrollbar */
+@keyframes spin-slow {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.fan-spin {
+  animation: spin-slow 1.9s linear infinite;
+}
+
+.radar-spin {
+  animation: spin-slow 14s linear infinite;
+}
+
+/* Custom sleek scrollbar */
 ::-webkit-scrollbar {
   width: 5px;
 }
@@ -134,4 +200,11 @@ input[type='range'].vniac-slider::-moz-range-thumb {
 .no-scrollbar {
   -ms-overflow-style: none;
   scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fan-spin,
+  .radar-spin {
+    animation: none;
+  }
 }
