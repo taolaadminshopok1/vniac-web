@@ -296,7 +296,7 @@ export const EDITIONS: EditionItem[] = [
   {
     id: 'pro',
     name: 'VNIAC Pro',
-    tag: 'RECOMMENDED • PLACEHOLDER',
+    tag: 'RECOMMENDED • LICENSE',
     dotPrice: '299K',
     priceVnd: '299.000₫',
     priceUsd: '$12',
@@ -316,7 +316,7 @@ export const EDITIONS: EditionItem[] = [
   {
     id: 'network',
     name: 'Network Private',
-    tag: 'ENTERPRISE • PLACEHOLDER',
+    tag: 'ENTERPRISE • CUSTOM',
     dotPrice: 'SYNC',
     priceVnd: 'Liên hệ',
     priceUsd: 'Custom',

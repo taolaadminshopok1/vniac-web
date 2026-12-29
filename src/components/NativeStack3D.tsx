@@ -35,7 +35,7 @@ export const NativeStack3D: React.FC<NativeStack3DProps> = ({
     return () => mq.removeEventListener('change', sync);
   }, []);
 
-  const spread = (isDesktop ? 56 : 36) * explode;
+  const spread = (isDesktop ? 50 : 30) * explode;
   const isOverview = focusStep === 0;
 
   const opacityFor = (layerIdx: number) => {
@@ -51,7 +51,7 @@ export const NativeStack3D: React.FC<NativeStack3DProps> = ({
   const rightCallouts = LAYER_CALLOUTS.filter((c) => c.side === 'right');
 
   return (
-    <div className="scene-3d relative w-full h-full flex items-center justify-center overflow-hidden">
+    <div className="scene-3d relative w-full h-full flex items-center justify-center overflow-hidden p-4 sm:p-6">
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
@@ -63,7 +63,7 @@ export const NativeStack3D: React.FC<NativeStack3DProps> = ({
       />
 
       {/* Desktop-only architectural side blueprint callouts */}
-      <div className="hidden lg:flex flex-col gap-5 absolute left-7 top-1/2 -translate-y-1/2 z-10 pointer-events-none max-w-[225px]">
+      <div className="hidden lg:flex flex-col gap-5 absolute left-7 top-1/2 -translate-y-1/2 z-10 pointer-events-none max-w-[235px]">
         {leftCallouts.map((c) => {
           const active = (c.match as readonly number[]).includes(focusStep);
           return (
@@ -73,7 +73,7 @@ export const NativeStack3D: React.FC<NativeStack3DProps> = ({
                 active ? 'border-[#10B981] opacity-100' : 'border-white/15 opacity-35'
               }`}
             >
-              <div className="font-mono text-[10px] tracking-[0.14em] text-[#FAFAFA] font-semibold">
+              <div className="font-mono text-[10px] tracking-[0.14em] text-[#FAFAFA] font-semibold whitespace-nowrap">
                 {c.code} / {c.name}
               </div>
               <div className="font-mono text-[9.5px] text-[#A1A1AA] mt-0.5">{c.spec}</div>
@@ -82,7 +82,7 @@ export const NativeStack3D: React.FC<NativeStack3DProps> = ({
         })}
       </div>
 
-      <div className="hidden lg:flex flex-col gap-5 absolute right-7 top-1/2 -translate-y-1/2 z-10 pointer-events-none max-w-[230px] text-right">
+      <div className="hidden lg:flex flex-col gap-5 absolute right-7 top-1/2 -translate-y-1/2 z-10 pointer-events-none max-w-[240px] text-right">
         {rightCallouts.map((c) => {
           const active = (c.match as readonly number[]).includes(focusStep);
           return (
@@ -92,7 +92,7 @@ export const NativeStack3D: React.FC<NativeStack3DProps> = ({
                 active ? 'border-[#DC2626] opacity-100' : 'border-white/15 opacity-35'
               }`}
             >
-              <div className="font-mono text-[10px] tracking-[0.14em] text-[#FAFAFA] font-semibold">
+              <div className="font-mono text-[10px] tracking-[0.14em] text-[#FAFAFA] font-semibold whitespace-nowrap">
                 {c.code} / {c.name}
               </div>
               <div className="font-mono text-[9.5px] text-[#A1A1AA] mt-0.5">{c.spec}</div>
@@ -105,7 +105,7 @@ export const NativeStack3D: React.FC<NativeStack3DProps> = ({
         animate={{
           rotateX: 55,
           rotateZ: -45,
-          scale: explode > 0.7 ? (isDesktop ? 0.8 : 0.78) : isDesktop ? 0.9 : 0.88,
+          scale: explode > 0.7 ? (isDesktop ? 0.78 : 0.64) : isDesktop ? 0.88 : 0.74,
         }}
         transition={TACTILE_SPRING}
         className="preserve-3d relative w-[240px] h-[160px] sm:w-[320px] sm:h-[214px] lg:w-[356px] lg:h-[238px]"

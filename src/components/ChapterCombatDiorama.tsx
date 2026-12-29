@@ -71,44 +71,50 @@ export const ChapterCombatDiorama: React.FC<ChapterCombatDioramaProps> = ({
           </div>
         </div>
 
-        {/* `layoutId` spring-animated sliding tab pills */}
-        <div
-          className="mb-5 flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar border-b border-white/[0.08]"
-          role="tablist"
-          aria-label="Combat detection checks"
-        >
-          {TABS.map((item, idx) => {
-            const isSelected = step === idx;
-            return (
-              <button
-                key={item.id}
-                type="button"
-                role="tab"
-                aria-selected={isSelected}
-                onClick={() => {
-                  playTabSelect();
-                  setStep(idx);
-                }}
-                className={`relative shrink-0 px-4 py-2.5 font-mono text-xs transition-colors flex items-center gap-2 whitespace-nowrap ${
-                  isSelected
-                    ? 'text-[#FAFAFA] font-semibold'
-                    : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
-                }`}
-              >
-                {isSelected && (
-                  <motion.span
-                    layoutId="combat-active-tab"
-                    transition={TACTILE_SPRING}
-                    className="absolute inset-x-1 bottom-0 h-[2px] bg-[#DC2626]"
-                  />
-                )}
-                <span>{item.short}</span>
-                <span className={isSelected ? 'text-[#EF4444]' : 'text-[#52525B]'}>
-                  {item.sub}
-                </span>
-              </button>
-            );
-          })}
+        {/* `layoutId` spring-animated sliding tab pills with edge scroll fade */}
+        <div className="relative mb-5">
+          <div
+            className="flex items-center gap-1.5 overflow-x-auto pb-1 pr-10 no-scrollbar border-b border-white/[0.08]"
+            role="tablist"
+            aria-label="Combat detection checks"
+          >
+            {TABS.map((item, idx) => {
+              const isSelected = step === idx;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    playTabSelect();
+                    setStep(idx);
+                  }}
+                  className={`relative shrink-0 px-4 py-2.5 font-mono text-xs transition-colors flex items-center gap-2 whitespace-nowrap ${
+                    isSelected
+                      ? 'text-[#FAFAFA] font-semibold'
+                      : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                  }`}
+                >
+                  {isSelected && (
+                    <motion.span
+                      layoutId="combat-active-tab"
+                      transition={TACTILE_SPRING}
+                      className="absolute inset-x-1 bottom-0 h-[2px] bg-[#DC2626]"
+                    />
+                  )}
+                  <span>{item.short}</span>
+                  <span className={isSelected ? 'text-[#EF4444]' : 'text-[#52525B]'}>
+                    {item.sub}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+          <div
+            aria-hidden="true"
+            className="pointer-events-none sm:hidden absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[#09090B] to-transparent"
+          />
         </div>
 
         {/* Interactive Split Showcase: Canvas Left + Live SPRT Meters Right */}

@@ -152,7 +152,7 @@ export const SpecsModal: React.FC<SpecsModalProps> = ({
               {tab === 'native' && (
                 <div className="grid sm:grid-cols-2 gap-3">
                   {[
-                    { k: 'Lõi Thực Thi', v: 'Linux #![no_std] Rust/JNI (~80.2 KB)' },
+                    { k: 'Lõi Thực Thi', v: <>Linux <span className="whitespace-nowrap">#![no_std]</span> Rust/JNI (~80.2 KB)</> },
                     { k: 'Phiên Bản Minecraft', v: PLATFORM_LABEL },
                     { k: 'Embedded OS', v: OS_TARGETS },
                     { k: 'JNI Binding', v: 'RegisterNatives only (Zero export leaks)' },

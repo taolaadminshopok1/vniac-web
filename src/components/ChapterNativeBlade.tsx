@@ -114,7 +114,7 @@ export const ChapterNativeBlade: React.FC<ChapterNativeBladeProps> = ({
 
         <motion.div style={{ y: stageY }}>
           <SpotlightCard className="rounded-3xl">
-            <div className="relative w-full h-[350px] sm:h-[385px] lg:h-[425px] bg-[#0B0B0E]">
+            <div className="relative w-full min-h-[360px] h-[360px] sm:min-h-[420px] sm:h-[420px] lg:min-h-[448px] lg:h-[448px] bg-[#0B0B0E]">
               <div className="absolute top-3.5 left-5 z-10 font-mono text-[9.5px] sm:text-[10px] uppercase tracking-[0.2em] text-[#A1A1AA] pointer-events-none">
                 {active.code}
               </div>
@@ -153,37 +153,43 @@ export const ChapterNativeBlade: React.FC<ChapterNativeBladeProps> = ({
             </div>
           </div>
 
-          <div
-            className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar border-b border-white/[0.08]"
-            role="tablist"
-            aria-label="Native stack layers"
-          >
-            {BLADE_STEPS.map((s, idx) => {
-              const isSelected = step === idx;
-              return (
-                <button
-                  key={s.id}
-                  type="button"
-                  role="tab"
-                  aria-selected={isSelected}
-                  onClick={() => handleStep(idx)}
-                  className={`relative shrink-0 px-4 py-2.5 font-mono text-[11px] transition-colors whitespace-nowrap ${
-                    isSelected
-                      ? 'text-[#FAFAFA] font-semibold'
-                      : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
-                  }`}
-                >
-                  {isSelected && (
-                    <motion.span
-                      layoutId="native-stack-tab"
-                      transition={TACTILE_SPRING}
-                      className="absolute inset-x-1 bottom-0 h-[2px] bg-[#C86D2D]"
-                    />
-                  )}
-                  {s.tab}
-                </button>
-              );
-            })}
+          <div className="relative">
+            <div
+              className="flex items-center gap-1.5 overflow-x-auto pb-1 pr-10 no-scrollbar border-b border-white/[0.08]"
+              role="tablist"
+              aria-label="Native stack layers"
+            >
+              {BLADE_STEPS.map((s, idx) => {
+                const isSelected = step === idx;
+                return (
+                  <button
+                    key={s.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => handleStep(idx)}
+                    className={`relative shrink-0 px-4 py-2.5 font-mono text-[11px] transition-colors whitespace-nowrap ${
+                      isSelected
+                        ? 'text-[#FAFAFA] font-semibold'
+                        : 'text-[#A1A1AA] hover:text-[#FAFAFA]'
+                    }`}
+                  >
+                    {isSelected && (
+                      <motion.span
+                        layoutId="native-stack-tab"
+                        transition={TACTILE_SPRING}
+                        className="absolute inset-x-1 bottom-0 h-[2px] bg-[#C86D2D]"
+                      />
+                    )}
+                    {s.tab}
+                  </button>
+                );
+              })}
+            </div>
+            <div
+              aria-hidden="true"
+              className="pointer-events-none sm:hidden absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-[#09090B] to-transparent"
+            />
           </div>
 
           <div className="pt-2 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
@@ -197,10 +203,26 @@ export const ChapterNativeBlade: React.FC<ChapterNativeBladeProps> = ({
                 className="max-w-2xl"
               >
                 <h3 className="text-lg sm:text-xl font-bold text-[#FAFAFA]">
-                  {active.title}
+                  {active.title.split('#![no_std]').map((part, idx, arr) => (
+                    <React.Fragment key={idx}>
+                      {part}
+                      {idx < arr.length - 1 && (
+                        <span className="whitespace-nowrap">#![no_std]</span>
+                      )}
+                    </React.Fragment>
+                  ))}
                 </h3>
                 <p className="mt-1 text-sm text-[#A1A1AA] leading-relaxed">
-                  {active.desc}
+                  {active.desc.split('#![no_std]').map((part, idx, arr) => (
+                    <React.Fragment key={idx}>
+                      {part}
+                      {idx < arr.length - 1 && (
+                        <span className="whitespace-nowrap font-mono text-[#FAFAFA]">
+                          #![no_std]
+                        </span>
+                      )}
+                    </React.Fragment>
+                  ))}
                 </p>
               </motion.div>
             </AnimatePresence>

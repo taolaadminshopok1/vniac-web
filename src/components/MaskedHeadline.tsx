@@ -20,7 +20,7 @@ export const MaskedHeadline: React.FC<MaskedHeadlineProps> = ({
     initial="hidden"
     whileInView="visible"
     viewport={{ once: true, amount: 'some' }}
-    className={`overflow-hidden pb-[0.12em] ${className}`}
+    className={`overflow-hidden pb-[0.16em] tracking-[-0.03em] leading-[1.06] ${className}`}
   >
     <motion.span
       className="block"

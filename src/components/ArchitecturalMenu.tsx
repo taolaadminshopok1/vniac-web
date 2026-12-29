@@ -131,7 +131,7 @@ export const ArchitecturalMenu: React.FC<ArchitecturalMenuProps> = ({
                 <div className="divide-y divide-white/[0.08] border-y border-white/[0.08] font-mono text-xs">
                   {[
                     { k: 'Native Targets', v: OS_TARGETS },
-                    { k: 'Binary Footprint', v: '80.2 KB (#![no_std])' },
+                    { k: 'Binary Footprint', v: <span className="whitespace-nowrap">80.2 KB (#![no_std])</span> },
                     { k: 'Verification', v: '123/123 Tests Passed' },
                     { k: 'Memory Path', v: '64-Tick Zero-GC' },
                     { k: 'Coexistence', v: 'VelocityA Auto-OFF' },

@@ -23,6 +23,7 @@ const CATALOG = [
     usd: 'Free',
     accent: false,
     note: 'GitHub Releases',
+    noteUsd: 'GitHub Releases',
   },
   {
     id: 'pro',
@@ -33,7 +34,8 @@ const CATALOG = [
     vnd: '299.000đ',
     usd: '$12',
     accent: true,
-    note: '/ tháng (placeholder)',
+    note: '/ tháng • License Key',
+    noteUsd: '/ month • License Key',
   },
   {
     id: 'network',
@@ -45,6 +47,7 @@ const CATALOG = [
     usd: 'Custom',
     accent: false,
     note: 'Multi-node Folia',
+    noteUsd: 'Multi-node Folia',
   },
   {
     id: 'api',
@@ -56,6 +59,7 @@ const CATALOG = [
     usd: 'Included',
     accent: false,
     note: 'Public Package',
+    noteUsd: 'Public Package',
   },
 ];
 
@@ -164,7 +168,7 @@ export const AlabasterCatalog: React.FC<AlabasterCatalogProps> = ({
                   {currency === 'VND' ? item.vnd : item.usd}
                 </div>
                 <div className="font-mono text-[10px] uppercase tracking-[0.14em] text-[#52525B] inline-flex items-center gap-1 mt-0.5">
-                  <span>{item.note}</span>
+                  <span>{currency === 'VND' ? item.note : item.noteUsd}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
                 </div>
               </div>
@@ -232,7 +236,16 @@ export const AlabasterCatalog: React.FC<AlabasterCatalogProps> = ({
                         className="overflow-hidden"
                       >
                         <p className="pb-5 text-sm text-[#3F3F46] leading-relaxed max-w-2xl">
-                          {item.answer}
+                          {item.answer.split('#![no_std]').map((part, idx, arr) => (
+                            <React.Fragment key={idx}>
+                              {part}
+                              {idx < arr.length - 1 && (
+                                <span className="whitespace-nowrap font-mono font-medium text-[#09090B]">
+                                  #![no_std]
+                                </span>
+                              )}
+                            </React.Fragment>
+                          ))}
                         </p>
                       </motion.div>
                     )}

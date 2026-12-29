@@ -15,7 +15,8 @@ export const VniacLogo: React.FC<VniacLogoProps> = ({
   compact = false,
   light = true,
 }) => {
-  const fg = light ? '#F5F0E6' : '#0A0A0C';
+  const fg = light ? '#F5F0E6' : '#09090B';
+  const shieldFill = light ? '#09090B' : '#FAF8F4';
   return (
     <span className={`inline-flex items-center gap-2.5 select-none ${className}`}>
       <svg
@@ -32,7 +33,7 @@ export const VniacLogo: React.FC<VniacLogoProps> = ({
           d="M4 5.5L16 2.5L28 5.5V15.5C28 22.8 22.8 27.6 16 30C9.2 27.6 4 22.8 4 15.5V5.5Z"
           stroke={fg}
           strokeWidth="2.1"
-          fill="#0A0A0C"
+          fill={shieldFill}
         />
         {/* Inner stepped V chevron */}
         <path
